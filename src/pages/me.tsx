@@ -1,10 +1,14 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { Loader2, RefreshCw, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LoadoutView } from '@/components/local/loadout-view'
+import { RankBadge, TierName } from '@/components/rank-badge'
+import { profilePath } from '@/components/search/riot-id-search'
+import { useMmr } from '@/lib/api'
 import { useTitle } from '@/lib/assets'
-import { fromPersonal, useLocalStatus, useMyLoadout, useSkinIndex } from '@/lib/local'
+import { fromPersonal, henrikRegion, useLocalStatus, useMyLoadout, useSkinIndex, type MyLoadout } from '@/lib/local'
 import { cn } from '@/lib/utils'
 
 /** Shown while Valorant is closed; status is re-checked every 5s. */
@@ -35,6 +39,43 @@ export const LocalError = ({ error, onRetry }: { error: unknown; onRetry: () => 
             <Button size="sm" variant="outline" onClick={onRetry}>
                 {t('errors.retry')}
             </Button>
+        </div>
+    )
+}
+
+/** Riot ID (links to the profile), title and rank with RR. */
+const MyName = ({ me, title }: { me: MyLoadout; title?: string | null }) => {
+    const { t } = useTranslation()
+    const mmr = useMmr(henrikRegion(me.region), me.puuid, 0)
+    const current = mmr.data?.current
+    const peak = mmr.data?.peak
+    return (
+        <div className="flex flex-col gap-1.5">
+            {me.name ? (
+                <Link to={profilePath(me.name.gameName, me.name.tagLine)} className="hover:underline">
+                    {me.name.gameName}
+                    <span className="ml-1.5 text-lg font-semibold text-white/60">#{me.name.tagLine}</span>
+                </Link>
+            ) : (
+                t('nav.me')
+            )}
+            {title && <p className="font-sans text-sm font-medium text-white/75">{title}</p>}
+            {current && (
+                <div className="flex items-center gap-2 font-sans text-sm font-medium">
+                    <RankBadge tier={current.tier.id} fallbackName={current.tier.name} size="sm" showName={false} />
+                    <TierName tier={current.tier.id} fallbackName={current.tier.name} className="text-base" />
+                    {current.tier.id >= 3 && (
+                        <span className="text-white/75 tabular-nums">
+                            {current.rr} {t('profile.rrUnit')}
+                        </span>
+                    )}
+                    {peak && peak.tier.id >= 3 && (
+                        <span className="text-white/60">
+                            · {t('profile.peak')} <TierName tier={peak.tier.id} fallbackName={peak.tier.name} />
+                        </span>
+                    )}
+                </div>
+            )}
         </div>
     )
 }
@@ -74,7 +115,7 @@ const MePage = () => {
             ) : !loadout || !index.data ? (
                 <p className="text-muted-foreground">{t('local.loadoutUnavailable')}</p>
             ) : (
-                <LoadoutView identity={identity} name={title?.titleText ?? t('nav.me')} guns={loadout.guns} expressions={loadout.expressions} index={index.data} />
+                <LoadoutView identity={identity} name={q.data ? <MyName me={q.data} title={title?.titleText} /> : t('nav.me')} guns={loadout.guns} expressions={loadout.expressions} index={index.data} />
             )}
         </div>
     )

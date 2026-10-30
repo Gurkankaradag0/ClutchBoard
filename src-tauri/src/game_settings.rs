@@ -79,6 +79,30 @@ pub fn accounts() -> Vec<Account> {
     list
 }
 
+/// Valorant's window mode for an account, from `LastConfirmedFullscreenMode` (UE: 0 fullscreen,
+/// 1 windowed fullscreen, 2 windowed). None if no settings file says. Newest folder wins when a
+/// puuid has several regions.
+pub fn window_mode(puuid: &str) -> Option<u8> {
+    let puuid = puuid.to_lowercase();
+    let dir = std::fs::read_dir(config_root()?)
+        .ok()?
+        .flatten()
+        .filter(|e| parse_dir(&e.file_name().to_string_lossy()).is_some_and(|(p, _)| p == puuid))
+        .max_by_key(|e| modified(&e.path().join(GUS)))?;
+    let text = std::fs::read_to_string(dir.path().join(GUS)).ok()?;
+    // Key casing varies between writes.
+    let value = |key: &str| {
+        text.lines().find_map(|l| {
+            let (k, v) = l.split_once('=')?;
+            k.trim()
+                .eq_ignore_ascii_case(key)
+                .then(|| v.trim().parse().ok())
+                .flatten()
+        })
+    };
+    value("LastConfirmedFullscreenMode").or_else(|| value("FullscreenMode"))
+}
+
 pub fn read_local(dir: &str) -> Result<LocalFiles, String> {
     let path = account_dir(dir)?;
     let read = |rel: &str| std::fs::read_to_string(path.join(rel)).ok();

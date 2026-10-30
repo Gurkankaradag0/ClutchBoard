@@ -321,7 +321,8 @@ fn show(window: &tauri::WebviewWindow) {
 }
 
 /// Watches the local Riot Client (127.0.0.1): every 2 s while signed in, 5 s otherwise.
-/// - Valorant phase changes: agent select shows the live match panel, the match itself hides it
+/// - Valorant phase changes: agent select shows the live match panel (not in exclusive
+///   fullscreen), the match itself hides it
 ///   and the friends panel. Only on a change, so a hotkey still opens them mid-match.
 /// - Signing out or switching accounts closes the chat windows (they belong to the old account).
 pub fn watch_game(app: AppHandle) {
@@ -362,7 +363,15 @@ pub fn watch_game(app: AppHandle) {
             last_me = me;
             if state != last_state {
                 match state.as_str() {
-                    "PREGAME" => {
+                    // Not in exclusive fullscreen: a window popping up there minimizes the game.
+                    "PREGAME"
+                        if matches!(
+                            last_me
+                                .as_deref()
+                                .and_then(crate::game_settings::window_mode),
+                            Some(1 | 2)
+                        ) =>
+                    {
                         if let Some(w) = app.get_webview_window(&label("live")) {
                             show_quietly(&w);
                         } else {

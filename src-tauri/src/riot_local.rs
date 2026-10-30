@@ -453,8 +453,17 @@ impl RiotLocal {
             &format!("/personalization/v3/players/{}/playerloadout", s.puuid),
         );
         let loadout = self.get(&s, url).await?;
+        // Riot ID from the local chat session (no remote call); missing if chat isn't up yet.
+        let mut name = Value::Null;
+        if let Some((port, basic)) = Self::chat_link() {
+            if let Ok(chat) = self.local_get(&port, &basic, "/chat/v1/session").await {
+                if chat["puuid"] == s.puuid.as_str() {
+                    name = json!({ "gameName": chat["game_name"], "tagLine": chat["game_tag"] });
+                }
+            }
+        }
         Ok(Some(
-            json!({ "puuid": s.puuid, "region": s.region, "loadout": loadout }),
+            json!({ "puuid": s.puuid, "region": s.region, "name": name, "loadout": loadout }),
         ))
     }
 

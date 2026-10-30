@@ -13,14 +13,9 @@ import { LoadoutView } from '@/components/local/loadout-view'
 import { profilePath } from '@/components/search/riot-id-search'
 import { fetchMmr } from '@/lib/api'
 import { img } from '@/lib/assets'
-import { FEATURED_WEAPONS, henrikRegion, liveParties, livePlayers, matchLoadouts, resolveSkin, revealName, useLiveMatch, useLocalStatus, useSkinIndex, type LivePlayer, type PlayerLoadout, type RevealedName, type SkinIndex } from '@/lib/local'
-import type { Party } from '@/lib/stats'
+import { FEATURED_WEAPONS, henrikRegion, isName, livePlayers, matchLoadouts, resolveSkin, revealName, useLiveMatch, useLobbyIntel, useLocalStatus, useSkinIndex, type LivePlayer, type LobbyParty, type PlayerLoadout, type Reveal, type SkinIndex } from '@/lib/local'
 import { cn } from '@/lib/utils'
 import { LocalError, NotRunning } from './me'
-
-/** undefined: not asked, 'pending': looking up, { failed }: not found */
-type Reveal = RevealedName | { failed: string[] } | 'pending' | undefined
-const isName = (r: Reveal): r is RevealedName => typeof r === 'object' && 'name' in r
 
 type RowProps = {
     p: LivePlayer
@@ -28,7 +23,7 @@ type RowProps = {
     name?: { GameName: string; TagLine: string }
     reveal: Reveal
     onReveal: () => void
-    party?: Party
+    party?: LobbyParty
     tier?: number
     tierName?: string
     loadout?: PlayerLoadout
@@ -85,7 +80,11 @@ const PlayerRow = (props: RowProps) => {
     const featured = FEATURED_WEAPONS.map((id) => loadout?.guns.find((g) => g.weaponId === id)).filter((g) => !!g)
     const identity = p.PlayerIdentity ?? {}
     return (
-        <li className={cn('flex items-center gap-4 rounded-md bg-card px-4 py-2.5', me && 'bg-accent')} style={party ? { boxShadow: `inset 4px 0 0 var(--party-${party.color})` } : undefined} title={party ? t('match.party', { n: party.size }) : undefined}>
+        <li
+            className={cn('flex items-center gap-4 rounded-md bg-card px-4 py-2.5', me && 'bg-accent')}
+            style={party ? { boxShadow: `inset 4px 0 0 var(--party-${party.color})` } : undefined}
+            title={party ? (party.inferred ? t('local.partyInferred', { n: party.size }) : t('match.party', { n: party.size })) : undefined}
+        >
             {p.CharacterID ? <img src={img.agent(p.CharacterID.toLowerCase())} alt="" className="size-11 shrink-0 rounded-sm" /> : <span className="size-11 shrink-0 rounded-sm bg-muted" />}
             <div className="w-56 min-w-0">
                 <PlayerName {...props} />
@@ -136,17 +135,18 @@ const LivePage = () => {
     const live = q.data
     const players = live ? livePlayers(live) : []
     const loadouts = live ? matchLoadouts(live) : new Map<string, PlayerLoadout>()
-    const parties = live ? liveParties(live) : new Map<string, Party>()
     const names = new Map(live?.names?.map((n) => [n.Subject, n]))
     const region = henrikRegion(live?.region ?? 'eu')
-    const isHidden = (p: LivePlayer) => p.PlayerIdentity?.Incognito && p.Subject !== live?.puuid && p.Subject !== live?.target
+    const isHidden = (p: LivePlayer) => !!p.PlayerIdentity?.Incognito && p.Subject !== live?.puuid && p.Subject !== live?.target
+    // Hidden names and premades come in on their own; the button stays as a manual retry.
+    const intel = useLobbyIntel(live, !!live, isHidden)
+    const parties = intel.parties
 
-    // Ranks for visible players and revealed ones.
     const ranks = useQueries({
         queries: players.map((p) => ({
             queryKey: ['mmr', p.Subject, 0],
             queryFn: () => fetchMmr(region, p.Subject),
-            enabled: !isHidden(p) || isName(revealed[p.Subject]),
+            enabled: !!live,
             staleTime: 5 * 60_000,
             retry: false
         }))
@@ -206,7 +206,7 @@ const LivePage = () => {
                                             p={p}
                                             me={p.Subject === (live.target ?? live.puuid)}
                                             name={names.get(p.Subject)}
-                                            reveal={revealed[p.Subject]}
+                                            reveal={revealed[p.Subject] ?? intel.names.get(p.Subject)}
                                             onReveal={() => void reveal(p)}
                                             party={parties.get(p.Subject)}
                                             tier={ranks[i]?.data?.current.tier.id}
@@ -220,6 +220,7 @@ const LivePage = () => {
                         </section>
                     ))}
                     {parties.size > 0 && <p className="text-xs text-muted-foreground">{t('local.partyHint')}</p>}
+                    {[...parties.values()].some((p) => p.inferred) && <p className="mt-1 text-xs text-muted-foreground">{t('local.partyInferredHint')}</p>}
                 </>
             )}
         </div>

@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { fetchMatches } from '@/lib/api'
+import { fetchMatches, type Match } from '@/lib/api'
 import type { Party } from '@/lib/stats'
 
 // Local Riot Client bridge (riot_local.rs, read-only). null when closed, error string on failure.
@@ -18,6 +18,8 @@ export type PersonalGun = { ID: string; SkinID?: string; SkinLevelID?: string; C
 export type MyLoadout = {
     puuid: string
     region: string
+    /** From the local chat session; null if chat wasn't ready. */
+    name: { gameName: string; tagLine: string } | null
     loadout: { Subject: string; Guns?: PersonalGun[]; Sprays?: SpraySel[]; ActiveExpressions?: Expression[]; Identity?: Identity; Incognito?: boolean }
 }
 
@@ -155,23 +157,6 @@ export const FEATURED_WEAPONS = ['9c82e19d-4575-0200-1a81-3eacf00cf872', 'ee8e8d
 
 export const livePlayers = (live: LiveMatch) => live.match.Players ?? live.match.AllyTeam?.Players ?? []
 
-/** Parties of 2+ in the match -> color per puuid (same --party-N palette as the scoreboard). */
-export const liveParties = (live: LiveMatch) => {
-    const present = new Set(livePlayers(live).map((p) => p.Subject))
-    const groups = Map.groupBy(
-        Object.entries(live.parties ?? {}).filter(([puuid]) => present.has(puuid)),
-        ([, pid]) => pid
-    )
-    const out = new Map<string, Party>()
-    let next = 0
-    for (const members of groups.values()) {
-        if (members.length < 2) continue
-        const party = { color: next++ % 5, size: members.length }
-        for (const [puuid] of members) out.set(puuid, party)
-    }
-    return out
-}
-
 // Hidden names (on request, one player at a time)
 
 export type RevealedName = { name: string; tag: string }
@@ -278,3 +263,86 @@ export const levelBorderImg = (id: string) => `https://media.valorant-api.com/le
 
 /** The local "tr" deployment is "eu" on Henrik. */
 export const henrikRegion = (region: string) => (['eu', 'na', 'latam', 'br', 'ap', 'kr'].includes(region) ? region : 'eu')
+
+// Lobby intel: hidden names and premades, filled in automatically while the Live Match page or
+// panel is open (user decision 2026-10-30). Each lobby player's last 10 matches are read once.
+
+/** undefined: not asked, 'pending': looking up, { failed }: not found */
+export type Reveal = RevealedName | { failed: string[] } | 'pending' | undefined
+export const isName = (r: Reveal): r is RevealedName => typeof r === 'object' && 'name' in r
+
+/** `inferred`: seen queuing together in recent matches, not confirmed by your party or a friend's presence. */
+export type LobbyParty = Party & { inferred: boolean }
+
+const HISTORY_STALE = 10 * 60_000
+
+/**
+ * Parties of 2+ in the lobby -> color per puuid (same --party-N palette as the scoreboard). Known
+ * parties (yours, friends' presence) are joined with players who shared a party_id in one of the
+ * `histories` (each player's recent matches, same order as `puuids`).
+ */
+export const lobbyParties = (puuids: string[], known: Record<string, string>, histories: (Match[] | undefined)[]) => {
+    const lobby = new Set(puuids)
+    const parent = new Map(puuids.map((p) => [p, p]))
+    const find = (x: string): string => {
+        const up = parent.get(x) ?? x
+        return up === x ? x : find(up)
+    }
+    const union = (a: string, b: string) => parent.set(find(a), find(b))
+    for (const [a, pid] of Object.entries(known)) for (const [b, other] of Object.entries(known)) if (a < b && pid === other && lobby.has(a) && lobby.has(b)) union(a, b)
+    puuids.forEach((puuid, i) => {
+        for (const m of histories[i] ?? []) {
+            const me = m.players.find((x) => x.puuid === puuid)
+            if (!me?.party_id) continue
+            for (const x of m.players) if (x.puuid !== puuid && x.party_id === me.party_id && lobby.has(x.puuid)) union(puuid, x.puuid)
+        }
+    })
+    const parties = new Map<string, LobbyParty>()
+    let next = 0
+    for (const members of Map.groupBy(puuids, find).values()) {
+        if (members.length < 2) continue
+        const pids = new Set(members.map((p) => known[p]))
+        const party = { color: next++ % 5, size: members.length, inferred: pids.size > 1 || pids.has(undefined) }
+        for (const p of members) parties.set(p, party)
+    }
+    return parties
+}
+
+export const useLobbyIntel = (live: LiveMatch | null | undefined, enabled: boolean, isHidden: (p: LivePlayer) => boolean) => {
+    const players = live ? livePlayers(live) : []
+    const region = henrikRegion(live?.region ?? 'eu')
+    const known = live?.parties ?? {}
+    const histories = useQueries({
+        queries: players.map((p) => ({ queryKey: ['lobby', 'matches', p.Subject], queryFn: () => fetchMatches(region, p.Subject, '', 0), enabled, staleTime: HISTORY_STALE, retry: false }))
+    })
+
+    // A hidden player's own entry in their matches carries the Riot ID.
+    const fromHistory = players.map((p, i) => {
+        if (!isHidden(p)) return undefined
+        for (const m of histories[i]?.data ?? []) {
+            const me = m.players.find((x) => x.puuid === p.Subject)
+            if (me?.name) return { name: me.name, tag: me.tag }
+        }
+        return undefined
+    })
+    const reveals = useQueries({
+        queries: players.map((p, i) => {
+            const duos = known[p.Subject] ? Object.entries(known).flatMap(([puuid, pid]) => (pid === known[p.Subject] && puuid !== p.Subject ? [puuid] : [])) : []
+            const settled = histories[i]?.isSuccess || histories[i]?.isError
+            return { queryKey: ['lobby', 'reveal', p.Subject], queryFn: () => revealName(p.Subject, region, duos), enabled: enabled && isHidden(p) && !!settled && !fromHistory[i], staleTime: HISTORY_STALE, retry: false }
+        })
+    })
+    const names = new Map<string, Reveal>()
+    players.forEach((p, i) => {
+        if (!isHidden(p)) return
+        const found = fromHistory[i] ?? reveals[i]?.data
+        names.set(p.Subject, found ?? (histories[i]?.isPending || reveals[i]?.isFetching ? 'pending' : undefined))
+    })
+
+    const parties = lobbyParties(
+        players.map((p) => p.Subject),
+        known,
+        histories.map((h) => h.data)
+    )
+    return { names, parties, loading: histories.some((h) => h.isFetching) }
+}

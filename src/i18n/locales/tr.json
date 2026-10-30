@@ -208,7 +208,7 @@
         "allSkins": "Tüm skinler",
         "allSkinsHint": "Satın alma menüsü düzeninde oyuncunun tüm silah skinleri, kartı ve spreyleri",
         "autoRefresh": "10 sn'de bir otomatik yenilenir",
-        "partyHint": "Sol kenardaki aynı renk: birlikte sıraya girenler (senin partin ve arkadaşların; diğer rakiplerin partisi Riot tarafından gösterilmez)",
+        "partyHint": "Sol kenardaki aynı renk: birlikte sıraya girenler.",
         "categories": {
             "Sidearm": "Tabancalar",
             "SMG": "Hafif Makineli",
@@ -219,7 +219,9 @@
             "Melee": "Yakın Dövüş"
         },
         "liveBadge": "Canlı",
-        "theirTeam": "Oyuncunun takımı"
+        "theirTeam": "Oyuncunun takımı",
+        "partyInferred": "{{n}} kişilik grup (son maçlarından tahmin)",
+        "partyInferredHint": "Bazı gruplar oyuncuların son 10 maçında birlikte oynamasından tahmin edildi; bu maçta birlikte olmayabilirler. Gizli isimler de kendiliğinden bulunur."
     },
     "update": {
         "title": "Güncelleme",

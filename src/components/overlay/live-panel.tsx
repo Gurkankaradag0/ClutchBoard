@@ -6,13 +6,8 @@ import { EyeOff, LayoutGrid, Loader2, ScanSearch } from 'lucide-react'
 import { RankBadge } from '@/components/rank-badge'
 import { fetchMmr } from '@/lib/api'
 import { img } from '@/lib/assets'
-import { FEATURED_WEAPONS, categoryRank, henrikRegion, liveParties, livePlayers, matchLoadouts, resolveSkin, revealName, useLiveMatch, useLocalStatus, useSkinIndex, type LivePlayer, type PlayerLoadout, type RevealedName, type SkinIndex } from '@/lib/local'
-import type { Party } from '@/lib/stats'
+import { FEATURED_WEAPONS, categoryRank, henrikRegion, isName, livePlayers, matchLoadouts, resolveSkin, revealName, useLiveMatch, useLobbyIntel, useLocalStatus, useSkinIndex, type LivePlayer, type LobbyParty, type PlayerLoadout, type Reveal, type SkinIndex } from '@/lib/local'
 import { cn } from '@/lib/utils'
-
-/** undefined: not asked, 'pending': looking up, { failed }: not found */
-type Reveal = RevealedName | { failed: string[] } | 'pending' | undefined
-const isName = (r: Reveal): r is RevealedName => typeof r === 'object' && 'name' in r
 
 /** Per-player overlay window: `career` (rank + matches) or `inventory` (all skins). */
 const open = (kind: 'career' | 'inventory', puuid: string, title: string) => void invoke('overlay_open', { id: `${kind}-${puuid}`, title })
@@ -37,7 +32,7 @@ const Skins = ({ loadout, index, all }: { loadout: PlayerLoadout; index: SkinInd
     )
 }
 
-type RowProps = { p: LivePlayer; me: boolean; name?: { GameName: string; TagLine: string }; reveal: Reveal; onReveal: () => void; party?: Party; tier?: number; tierName?: string; loadout?: PlayerLoadout; index?: SkinIndex }
+type RowProps = { p: LivePlayer; me: boolean; name?: { GameName: string; TagLine: string }; reveal: Reveal; onReveal: () => void; party?: LobbyParty; tier?: number; tierName?: string; loadout?: PlayerLoadout; index?: SkinIndex }
 
 const Row = ({ p, me, name, reveal, onReveal, party, tier, tierName, loadout, index }: RowProps) => {
     const { t } = useTranslation()
@@ -47,7 +42,11 @@ const Row = ({ p, me, name, reveal, onReveal, party, tier, tierName, loadout, in
     const failed = typeof reveal === 'object' && 'failed' in reveal
     const title = shown ? `${shown.GameName}#${shown.TagLine}` : t('local.hidden')
     return (
-        <li className={cn('rounded-md px-1.5 py-1', me && 'bg-white/6')} style={party ? { boxShadow: `inset 3px 0 0 var(--party-${party.color})` } : undefined}>
+        <li
+            className={cn('rounded-md px-1.5 py-1', me && 'bg-white/6')}
+            style={party ? { boxShadow: `inset 3px 0 0 var(--party-${party.color})` } : undefined}
+            title={party ? (party.inferred ? t('local.partyInferred', { n: party.size }) : t('match.party', { n: party.size })) : undefined}
+        >
             <div className="flex items-center gap-2">
                 {p.CharacterID ? <img src={img.agent(p.CharacterID.toLowerCase())} alt="" className="size-7 shrink-0 rounded-sm" /> : <span className="size-7 shrink-0 rounded-sm bg-muted" />}
                 <span className="flex min-w-0 flex-1 items-center gap-1 text-sm">
@@ -112,17 +111,19 @@ export const LivePanel = ({ active }: { active: boolean }) => {
     const live = q.data
     const players = live ? livePlayers(live) : []
     const region = henrikRegion(live?.region ?? 'eu')
+    // Hidden names and premades come in on their own while the panel is shown.
+    const intel = useLobbyIntel(live, active && !!live, (p) => !!p.PlayerIdentity?.Incognito && p.Subject !== live?.puuid)
     const ranks = useQueries({
         queries: players.map((p) => ({
             queryKey: ['mmr', p.Subject, 0],
             queryFn: () => fetchMmr(region, p.Subject),
-            enabled: !p.PlayerIdentity?.Incognito || p.Subject === live?.puuid || isName(revealed[p.Subject]),
+            enabled: active && !!live,
             staleTime: 5 * 60_000,
             retry: false
         }))
     })
 
-    // Hidden names: on request, one player at a time (same as the Live Match page).
+    // Manual retry when the automatic lookup found nothing.
     const reveal = async (p: LivePlayer) => {
         setRevealed((r) => ({ ...r, [p.Subject]: 'pending' }))
         const pid = live?.parties?.[p.Subject]
@@ -135,7 +136,7 @@ export const LivePanel = ({ active }: { active: boolean }) => {
     if (!live) return <p className="p-2 text-xs text-muted-foreground">{t('local.noMatch')}</p>
 
     const loadouts = matchLoadouts(live)
-    const parties = liveParties(live)
+    const parties = intel.parties
     const names = new Map(live.names?.map((n) => [n.Subject, n]))
     const myTeam = players.find((p) => p.Subject === live.puuid)?.TeamID
     const teams = [...Map.groupBy(players, (p) => p.TeamID ?? '').entries()].sort(([a], [b]) => Number(b === myTeam) - Number(a === myTeam))
@@ -155,7 +156,7 @@ export const LivePanel = ({ active }: { active: boolean }) => {
                                     p={p}
                                     me={p.Subject === live.puuid}
                                     name={names.get(p.Subject)}
-                                    reveal={revealed[p.Subject]}
+                                    reveal={revealed[p.Subject] ?? intel.names.get(p.Subject)}
                                     onReveal={() => void reveal(p)}
                                     party={parties.get(p.Subject)}
                                     tier={rank?.tier.id}

@@ -208,7 +208,7 @@
         "allSkins": "All skins",
         "allSkinsHint": "Every weapon skin, card and spray of the player in buy-menu layout",
         "autoRefresh": "Auto-refreshes every 10s",
-        "partyHint": "Same color on the left edge: players queued together (your party and your friends; other enemies' parties aren't exposed by Riot)",
+        "partyHint": "Same color on the left edge: players who queued together.",
         "categories": {
             "Sidearm": "Sidearms",
             "SMG": "SMGs",
@@ -219,7 +219,9 @@
             "Melee": "Melee"
         },
         "liveBadge": "Live",
-        "theirTeam": "Player's team"
+        "theirTeam": "Player's team",
+        "partyInferred": "Party of {{n}} (guessed from recent matches)",
+        "partyInferredHint": "Some parties are guessed from players queuing together in their last 10 matches; they may not be together in this one. Hidden names are looked up automatically too."
     },
     "update": {
         "title": "Updates",
