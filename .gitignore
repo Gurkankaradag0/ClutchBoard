@@ -37,3 +37,4 @@ setup/ui/main.js
 setup/ui/wordmark.svg
 setup/gen
 setup/target
+native-app/target

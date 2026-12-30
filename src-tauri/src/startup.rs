@@ -14,11 +14,28 @@ const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_NAME: &str = "ClutchBoard";
 /// Passed by the Run entry.
 const LOGIN_ARG: &str = "--autostart";
+const LEGACY_EXPORT_ARG: &str = "--clutchboard-export";
 /// Shows the main window anyway if the splash never reports back.
 const SPLASH_TIMEOUT: Duration = Duration::from_secs(60);
 
 fn launched_at_login() -> bool {
     std::env::args().any(|a| a == LOGIN_ARG)
+}
+
+pub fn legacy_export_mode() -> bool {
+    std::env::args().any(|arg| arg == LEGACY_EXPORT_ARG)
+}
+
+#[tauri::command]
+pub fn is_legacy_export_mode() -> bool {
+    legacy_export_mode()
+}
+
+#[tauri::command]
+pub fn legacy_export_failed(app: AppHandle) {
+    if legacy_export_mode() {
+        app.exit(1);
+    }
 }
 
 /// Dev builds leave the registry alone.
@@ -51,7 +68,9 @@ impl Prefs {
         if !prefs.0.exists() {
             let _ = prefs.write(&json!({ "autostart": true, "closeToTray": true }));
         }
-        let _ = set_run(prefs.get("autostart"));
+        if !legacy_export_mode() {
+            let _ = set_run(prefs.get("autostart"));
+        }
         prefs
     }
 
@@ -103,6 +122,11 @@ pub fn reveal(app: &AppHandle) {
 fn show_main(app: &AppHandle) {
     if let Some(splash) = app.get_webview_window("splash") {
         let _ = splash.close();
+    }
+    // The one-shot compatibility process must load the hidden main WebView so it can read
+    // localStorage, but it must never expose the old React window during native installation.
+    if legacy_export_mode() {
+        return;
     }
     if !launched_at_login() {
         return reveal(app);

@@ -1,6 +1,6 @@
 [package]
 name = "clutchboard"
-version = "0.6.1"
+version = "0.6.2"
 description = "Valorant stats desktop app"
 authors = ["Gürkan Karadağ"]
 edition = "2021"

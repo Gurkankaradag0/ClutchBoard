@@ -1,0 +1,27 @@
+[package]
+name = "clutchboard-native"
+version = "0.6.2"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "clutchboard"
+path = "src/main.rs"
+
+[dependencies]
+base64 = "0.23.1"
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+flate2 = "1"
+fastframe-ui = { git = "https://github.com/crmne/fastframe", tag = "v0.20.0" }
+image = { version = "0.25", default-features = false, features = ["png"] }
+minisign-verify = "0.2.5"
+reqwest = { version = "0.13.5", features = ["gzip", "json"] }
+semver = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1.53.2", features = ["sync", "time", "fs", "io-util", "rt-multi-thread"] }
+
+[target.'cfg(windows)'.dependencies]
+tray-icon = "0.25.1"
+winreg = "0.55"
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }

@@ -243,6 +243,65 @@ fn gs_export(app: tauri::AppHandle, file_name: String, content: String) -> Resul
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// Preserves the supported non-secret WebView preferences before the native UI replaces it.
+/// Unknown keys and malformed values are ignored; the API key lives in `settings.json` already.
+#[tauri::command]
+fn export_webview_state(
+    app: tauri::AppHandle,
+    values: std::collections::HashMap<String, String>,
+) -> Result<(), String> {
+    let result = (|| {
+        const ALLOWED: [&str; 4] = [
+            "clutchboard:lang",
+            "clutchboard:recent",
+            "clutchboard:seen",
+            "clutchboard:chat-seen",
+        ];
+
+        let mut retained = serde_json::Map::new();
+        for key in ALLOWED {
+            let Some(raw) = values.get(key) else { continue };
+            let max_bytes = match key {
+                "clutchboard:lang" => 16,
+                "clutchboard:recent" => 2 * 1024 * 1024,
+                "clutchboard:seen" => 4 * 1024 * 1024,
+                "clutchboard:chat-seen" => 1024 * 1024,
+                _ => unreachable!(),
+            };
+            if raw.len() > max_bytes {
+                continue;
+            }
+            if key == "clutchboard:lang" && raw != "en" && raw != "tr" {
+                continue;
+            }
+            if key != "clutchboard:lang" && serde_json::from_str::<Value>(raw).is_err() {
+                continue;
+            }
+            retained.insert(key.to_owned(), Value::String(raw.clone()));
+        }
+
+        let path = app
+            .path()
+            .app_data_dir()
+            .map_err(|error| error.to_string())?
+            .join("native-migration.json");
+        let parent = path.parent().ok_or("Invalid migration state path")?;
+        std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        let body = serde_json::json!({
+            "schema_version": 1,
+            "values": retained,
+        });
+        let bytes = serde_json::to_vec(&body).map_err(|error| error.to_string())?;
+        let temp = path.with_extension("json.tmp");
+        std::fs::write(&temp, bytes).map_err(|error| error.to_string())?;
+        std::fs::rename(temp, path).map_err(|error| error.to_string())
+    })();
+    if startup::legacy_export_mode() {
+        app.exit(if result.is_ok() { 0 } else { 1 });
+    }
+    result
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     migrate::run();
@@ -273,14 +332,20 @@ pub fn run() {
             app.manage(Prefs::init(
                 app.path().app_config_dir()?.join("startup.json"),
             ));
-            app.manage(startup::create_tray(app.handle())?);
-            app.manage(overlay::Overlay::load(
-                app.path().app_config_dir()?.join("overlay.json"),
-            ));
-            overlay::register_all(app.handle());
-            overlay::watch_foreground();
-            overlay::watch_game(app.handle().clone());
-            startup::watch_splash(app.handle());
+            if startup::legacy_export_mode() {
+                if let Some(splash) = app.get_webview_window("splash") {
+                    let _ = splash.hide();
+                }
+            } else {
+                app.manage(startup::create_tray(app.handle())?);
+                app.manage(overlay::Overlay::load(
+                    app.path().app_config_dir()?.join("overlay.json"),
+                ));
+                overlay::register_all(app.handle());
+                overlay::watch_foreground();
+                overlay::watch_game(app.handle().clone());
+                startup::watch_splash(app.handle());
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -309,8 +374,11 @@ pub fn run() {
             gs_load,
             gs_save,
             gs_export,
+            export_webview_state,
             startup::prefs_get,
             startup::prefs_set,
+            startup::is_legacy_export_mode,
+            startup::legacy_export_failed,
             startup::tray_labels,
             startup::startup_done,
             overlay::overlay_config,

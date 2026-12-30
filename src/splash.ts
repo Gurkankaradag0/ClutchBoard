@@ -39,6 +39,10 @@ const open = async () => {
 }
 
 const run = async () => {
+    if (await invoke<boolean>('is_legacy_export_mode').catch(() => false)) {
+        await invoke('startup_done')
+        return
+    }
     status(text.checking)
     if (import.meta.env.DEV) return open()
     let update: Update | null = null

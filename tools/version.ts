@@ -1,7 +1,7 @@
-// Keeps package.json and src-tauri/Cargo.toml versions in sync.
+// Keeps package.json and both Rust crate versions in sync.
 //
 //   bun run set-version                   list current versions
-//   bun run set-version 0.2.0             set both to 0.2.0
+//   bun run set-version 0.2.0             set all three to 0.2.0
 //   bun run set-version patch|minor|major bump from the highest current version
 //
 // The app version comes from package.json (tauri.conf.json -> "version": "../package.json").
@@ -13,10 +13,11 @@ import { fileURLToPath } from 'url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-// First match is the top-level field in both files.
+// First match is the top-level field in each file.
 const TARGETS = [
     { label: 'package.json', file: join(ROOT, 'package.json'), line: /^(\s*"version"\s*:\s*")([^"]+)(")/m },
-    { label: 'Cargo.toml', file: join(ROOT, 'src-tauri', 'Cargo.toml'), line: /^(version\s*=\s*")([^"]+)(")/m }
+    { label: 'Tauri Cargo.toml', file: join(ROOT, 'src-tauri', 'Cargo.toml'), line: /^(version\s*=\s*")([^"]+)(")/m },
+    { label: 'Native Cargo.toml', file: join(ROOT, 'native-app', 'Cargo.toml'), line: /^(version\s*=\s*")([^"]+)(")/m }
 ]
 const TAURI_CONF = join(ROOT, 'src-tauri', 'tauri.conf.json')
 
@@ -57,6 +58,12 @@ const main = () => {
         states.forEach((s) => console.log(`  ${s.label.padEnd(13)} ${s.current}`))
         const distinct = new Set(states.map((s) => s.current))
         if (distinct.size > 1) console.log(`\nVersions differ (${[...distinct].join(' / ')}). Run: bun run set-version <version>`)
+        if (distinct.size > 1) {
+            console.error('Version mismatch: all three app versions must match before release.')
+            process.exitCode = 1
+        } else {
+            console.log('All three versions match.')
+        }
         console.log('\nUsage: bun run set-version <version | patch | minor | major>')
         return
     }
