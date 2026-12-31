@@ -52,6 +52,16 @@ impl Page {
         }
     }
 
+    /// Drops loaded data that is read again when the page shows. What the user chose or typed
+    /// stays.
+    pub fn release(&mut self) {
+        match self {
+            Page::Profile(p) => p.release(),
+            Page::Match(_, p) => p.release(),
+            _ => {}
+        }
+    }
+
     pub fn ui(&mut self, ui: &mut egui::Ui, cx: &mut Cx) {
         match self {
             Page::Search(p) => p.ui(ui, cx),

@@ -12,21 +12,29 @@ use crate::theme::*;
 use crate::widgets::button::{self, Variant};
 use crate::widgets::{self, RiotSearch, SearchStyle, Side, tooltip};
 use egui::{CursorIcon, Id, Rect, Sense, Stroke, Ui, UiBuilder, Vec2};
+use std::time::{Duration, Instant};
 
 pub const RAIL: f32 = 64.0;
 pub const TOPBAR: f32 = 56.0;
-/// Frames a restored scroll position is retried while the page's content arrives.
-const RESTORE_FRAMES: u32 = 60;
+/// How long a restored scroll position is retried while the page's content arrives.
+const RESTORE_FOR: Duration = Duration::from_secs(3);
 
 #[derive(Default)]
 pub struct Shell {
     search: RiotSearch,
     /// History entry on screen.
     entry: Option<u64>,
-    /// (target offset, frames left).
-    restore: Option<(f32, u32)>,
+    /// (target offset, give up at).
+    restore: Option<(f32, Instant)>,
     /// (entry, offset, largest offset) of the page as last drawn.
     seen: Option<(u64, f32, f32)>,
+}
+
+impl Shell {
+    /// Puts the current entry's saved offset back on the next pass (its content was dropped).
+    pub fn restore_scroll(&mut self) {
+        self.entry = None;
+    }
 }
 
 /// Did the user move the page? A layout that shrank under the old offset clamps it, and a text
@@ -142,7 +150,7 @@ pub fn show(shell: &mut Shell, ui: &mut Ui, page: &mut Page, nav: &mut Nav, q: &
     let entry = nav.current().clone();
     if shell.entry != Some(entry.key) {
         shell.entry = Some(entry.key);
-        shell.restore = Some((entry.scroll, RESTORE_FRAMES));
+        shell.restore = Some((entry.scroll, Instant::now() + RESTORE_FOR));
     }
     if !page.accepts(&entry.route) {
         *page = Page::new(&entry.route);
@@ -156,6 +164,9 @@ pub fn show(shell: &mut Shell, ui: &mut Ui, page: &mut Page, nav: &mut Nav, q: &
     let (wheel, button, pointer) = ui.input(|i| (i.smooth_scroll_delta().y, i.pointer.any_down(), i.pointer.latest_pos()));
     let seen = shell.seen.filter(|s| s.0 == entry.key);
     if let Some((target, _)) = shell.restore {
+        // Past the end of a page that is still loading, the rubber band would pull the offset back
+        // and keep that velocity after the content arrives.
+        child.spacing_mut().scroll.kinetic.rubber_band = false;
         scroll = scroll.vertical_scroll_offset(target);
     } else if let Some((_, offset, max)) = seen
         && wheel != 0.0
@@ -185,9 +196,8 @@ pub fn show(shell: &mut Shell, ui: &mut Ui, page: &mut Page, nav: &mut Nav, q: &
     // Nothing navigated while drawing: the offset belongs to the entry on screen.
     if nav.current().key == entry.key {
         match &mut shell.restore {
-            Some((target, frames)) => {
-                *frames -= 1;
-                if (offset - *target).abs() <= 2.0 || *frames == 0 || wheel != 0.0 {
+            Some((target, until)) => {
+                if (offset - *target).abs() <= 2.0 || Instant::now() >= *until || wheel != 0.0 {
                     shell.restore = None;
                 } else {
                     ui.ctx().request_repaint();

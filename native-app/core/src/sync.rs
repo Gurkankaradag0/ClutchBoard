@@ -2,11 +2,12 @@
 //! known match is reached, and "Load more" continues from the end of the archive. Henrik pages by
 //! offset, which shifts as new matches arrive, so these calls skip the disk cache.
 //! The UI calls `ensure` when a profile page is shown (or refreshed) and reads `state`.
+//! Only the [`KEPT`] profiles read last stay in memory; the others are read from disk again.
 
 use crate::api::{Api, PAGE_SIZE};
 use crate::archive::{Archive, List, Stored, list_key, slim};
 use crate::henrik::{ApiError, Henrik};
-use crate::models::Match;
+use crate::listmatch::ListMatch;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
@@ -17,6 +18,8 @@ use std::time::{Duration, Instant};
 /// If no known match shows up within this many matches, the list starts over.
 pub const GAP_LIMIT: usize = 300;
 pub const SYNC_EVERY: Duration = Duration::from_secs(2 * 60);
+/// Profiles whose matches stay in memory: the one on screen and the one before it.
+pub const KEPT: usize = 2;
 /// A failed sync isn't retried for this long (unless `rev` changes).
 const RETRY_AFTER: Duration = Duration::from_secs(10);
 
@@ -33,7 +36,7 @@ impl MatchSource for Arc<Henrik> {
 
 #[derive(Debug, Clone, Default)]
 pub struct ArchiveState {
-    pub matches: Arc<Vec<Arc<Match>>>,
+    pub matches: Arc<Vec<Arc<ListMatch>>>,
     /// Changes whenever `matches` changes: recompute stats only then.
     pub version: u64,
     /// Show the skeleton (only while the archive is empty).
@@ -44,15 +47,19 @@ pub struct ArchiveState {
     pub found: usize,
     pub has_more: bool,
     pub loading_more: bool,
+    /// The matches were dropped from memory: [`ArchiveService::reload`] brings them back.
+    pub released: Option<u64>,
 }
 
 /// (matches, end reached, version)
-type View = (Arc<Vec<Arc<Match>>>, bool, u64);
+type View = (Arc<Vec<Arc<ListMatch>>>, bool, u64);
 
 #[derive(Clone, Default)]
 struct Entry {
     view: Option<View>,
     status: Option<Status>,
+    /// Version of the view that was dropped from memory.
+    released: Option<u64>,
 }
 
 #[derive(Clone)]
@@ -74,7 +81,7 @@ impl Default for Status {
 
 type Key = (String, String);
 type Hook = Box<dyn Fn() + Send + Sync>;
-type MatchHook = Box<dyn Fn(&[Arc<Match>]) + Send + Sync>;
+type MatchHook = Box<dyn Fn(&[Arc<ListMatch>]) + Send + Sync>;
 
 #[derive(Default)]
 struct Gates {
@@ -90,6 +97,12 @@ pub struct ArchiveService<S: MatchSource = Arc<Henrik>> {
     gates: Mutex<HashMap<Key, Gates>>,
     /// Bumped when players are forgotten, so a running fetch doesn't write them back.
     forgotten: Mutex<HashMap<String, u64>>,
+    /// Puuids by when their state was last asked for, newest first.
+    recent: Mutex<Vec<String>>,
+    /// Syncs and loads running per puuid: their matches stay.
+    busy: Mutex<HashMap<String, usize>>,
+    /// A save failed: memory may hold the only copy.
+    unsaved: Mutex<HashSet<String>>,
     version: AtomicU64,
     on_change: Mutex<Option<Hook>>,
     on_matches: Mutex<Option<MatchHook>>,
@@ -100,19 +113,36 @@ fn id_of(v: &Value) -> Option<&str> {
 }
 
 /// Slimmed raw match plus its typed form; unreadable ones are skipped.
-fn parse(mut raw: Value) -> Option<(Value, Arc<Match>)> {
+fn parse(mut raw: Value) -> Option<(Value, Arc<ListMatch>)> {
     id_of(&raw)?;
     slim(&mut raw);
     match serde::Deserialize::deserialize(&raw) {
         Ok(m) => Some((raw, Arc::new(m))),
-        Err::<Match, serde_json::Error>(e) => {
+        Err::<ListMatch, serde_json::Error>(e) => {
             log::warn!("skipped unreadable match: {e}");
             None
         }
     }
 }
 
-fn view_of(s: &Stored, mode: &str) -> (Vec<Arc<Match>>, bool) {
+struct Busy<'a> {
+    busy: &'a Mutex<HashMap<String, usize>>,
+    puuid: String,
+}
+
+impl Drop for Busy<'_> {
+    fn drop(&mut self) {
+        let mut busy = self.busy.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(n) = busy.get_mut(&self.puuid) {
+            *n -= 1;
+            if *n == 0 {
+                busy.remove(&self.puuid);
+            }
+        }
+    }
+}
+
+fn view_of(s: &Stored, mode: &str) -> (Vec<Arc<ListMatch>>, bool) {
     let list = s.lists.get(list_key(mode));
     let matches = list.map(|l| l.ids.iter().filter_map(|id| s.matches.get(id).cloned()).collect()).unwrap_or_default();
     (matches, list.is_some_and(|l| l.complete))
@@ -127,6 +157,9 @@ impl<S: MatchSource> ArchiveService<S> {
             entries: Default::default(),
             gates: Default::default(),
             forgotten: Default::default(),
+            recent: Default::default(),
+            busy: Default::default(),
+            unsaved: Default::default(),
             version: AtomicU64::new(0),
             on_change: Default::default(),
             on_matches: Default::default(),
@@ -139,11 +172,12 @@ impl<S: MatchSource> ArchiveService<S> {
     }
 
     /// Called with published matches (the players index).
-    pub fn set_on_matches(&self, hook: impl Fn(&[Arc<Match>]) + Send + Sync + 'static) {
+    pub fn set_on_matches(&self, hook: impl Fn(&[Arc<ListMatch>]) + Send + Sync + 'static) {
         *self.on_matches.lock().unwrap() = Some(Box::new(hook));
     }
 
     pub fn state(&self, puuid: &str, mode: &str) -> ArchiveState {
+        self.touch(puuid);
         let entries = self.entries.lock().unwrap();
         let entry = entries.get(&(puuid.to_owned(), list_key(mode).to_owned())).cloned().unwrap_or_default();
         drop(entries);
@@ -161,13 +195,65 @@ impl<S: MatchSource> ArchiveService<S> {
             loading_more: st.as_ref().is_some_and(|s| s.loading_more),
             matches,
             version,
+            released: entry.released,
         }
     }
 
-    /// A match already in memory (opened from a list).
-    pub fn find(&self, id: &str) -> Option<Arc<Match>> {
-        let entries = self.entries.lock().unwrap();
-        entries.values().filter_map(|e| e.view.as_ref()).flat_map(|v| v.0.iter()).find(|m| m.id() == id).cloned()
+    fn touch(&self, puuid: &str) {
+        let mut recent = self.recent.lock().unwrap();
+        if puuid.is_empty() || recent.first().is_some_and(|p| p == puuid) {
+            return;
+        }
+        recent.retain(|p| p != puuid);
+        recent.insert(0, puuid.to_owned());
+    }
+
+    fn pin(&self, puuid: &str) -> Busy<'_> {
+        *self.busy.lock().unwrap().entry(puuid.to_owned()).or_insert(0) += 1;
+        Busy { busy: &self.busy, puuid: puuid.to_owned() }
+    }
+
+    /// Drops the matches of every profile but the `kept` newest and those that must stay. What
+    /// is known about their syncs is kept.
+    async fn evict(&self, kept: usize) {
+        let mut loaded = self.loaded.lock().await;
+        let busy = self.busy.lock().unwrap();
+        let unsaved = self.unsaved.lock().unwrap();
+        let recent = self.recent.lock().unwrap();
+        let stays = |p: &String| busy.contains_key(p) || unsaved.contains(p) || recent.iter().take(kept).any(|r| r == p);
+        loaded.retain(|p, _| stays(p));
+        for (key, entry) in self.entries.lock().unwrap().iter_mut() {
+            if !stays(&key.0)
+                && let Some((_, _, version)) = entry.view.take()
+            {
+                entry.released = Some(version);
+            }
+        }
+    }
+
+    /// Drops all matches from memory (the window went to the tray).
+    pub async fn release(&self) {
+        self.evict(0).await;
+    }
+
+    /// Reads a released profile from disk again, without asking Henrik.
+    pub async fn reload(&self, puuid: &str, mode: &str) {
+        self.touch(puuid);
+        {
+            let _pin = self.pin(puuid);
+            self.show_stored(&(puuid.to_owned(), list_key(mode).to_owned()), mode).await;
+        }
+        self.evict(KEPT).await;
+    }
+
+    /// Publishes what the archive has, unless the matches are on show already.
+    async fn show_stored(&self, key: &Key, mode: &str) {
+        if self.entries.lock().unwrap().get(key).is_some_and(|e| e.view.is_some()) {
+            return;
+        }
+        let stored = self.stored(&key.0).await;
+        let (matches, complete) = view_of(&stored.lock().unwrap(), mode);
+        self.publish(key, matches, complete);
     }
 
     fn changed(&self) {
@@ -181,12 +267,17 @@ impl<S: MatchSource> ArchiveService<S> {
         self.changed();
     }
 
-    fn publish(&self, key: &Key, matches: Vec<Arc<Match>>, complete: bool) {
+    fn publish(&self, key: &Key, matches: Vec<Arc<ListMatch>>, complete: bool) {
         if let Some(hook) = self.on_matches.lock().unwrap().as_ref() {
             hook(&matches);
         }
         let version = self.version.fetch_add(1, Ordering::Relaxed) + 1;
-        self.entries.lock().unwrap().entry(key.clone()).or_default().view = Some((Arc::new(matches), complete, version));
+        {
+            let mut entries = self.entries.lock().unwrap();
+            let entry = entries.entry(key.clone()).or_default();
+            entry.view = Some((Arc::new(matches), complete, version));
+            entry.released = None;
+        }
         self.changed();
     }
 
@@ -219,13 +310,17 @@ impl<S: MatchSource> ArchiveService<S> {
     /// Shows the archive, then syncs if `rev` changed or the last sync is 2 minutes old.
     /// `rev` > 0 = the user hit Refresh. Safe to call often; a running sync is not repeated.
     pub async fn ensure(&self, region: &str, puuid: &str, mode: &str, rev: i64) {
-        let key = (puuid.to_owned(), list_key(mode).to_owned());
-        let shown = self.entries.lock().unwrap().get(&key).is_some_and(|e| e.view.is_some());
-        if !shown {
-            let stored = self.stored(puuid).await;
-            let (matches, complete) = view_of(&stored.lock().unwrap(), mode);
-            self.publish(&key, matches, complete);
+        self.touch(puuid);
+        {
+            let _pin = self.pin(puuid);
+            self.ensure_pinned(region, puuid, mode, rev).await;
         }
+        self.evict(KEPT).await;
+    }
+
+    async fn ensure_pinned(&self, region: &str, puuid: &str, mode: &str, rev: i64) {
+        let key = (puuid.to_owned(), list_key(mode).to_owned());
+        self.show_stored(&key, mode).await;
         {
             let mut entries = self.entries.lock().unwrap();
             let st = &mut entries.entry(key.clone()).or_default().status;
@@ -249,6 +344,7 @@ impl<S: MatchSource> ArchiveService<S> {
             drop(gate.lock().await);
             return;
         };
+        let _pin = self.pin(puuid);
         self.set_status(&key, |s| {
             s.syncing = true;
             s.found = 0;
@@ -274,7 +370,8 @@ impl<S: MatchSource> ArchiveService<S> {
         let stored = self.stored(puuid).await;
         let list: List = stored.lock().unwrap().lists.get(&key.1).cloned().unwrap_or_default();
         let known: HashSet<&str> = list.ids.iter().map(String::as_str).collect();
-        let mut fresh: Vec<(Value, Arc<Match>)> = Vec::new();
+        let mut fresh: Vec<(Value, Arc<ListMatch>)> = Vec::new();
+        let mut saved = 0;
         let mut joined = false;
         let mut complete = list.complete;
         let mut start = 0;
@@ -282,7 +379,7 @@ impl<S: MatchSource> ArchiveService<S> {
             let page = self.source.page(region, puuid, mode, start).await?;
             let len = page.len();
             let at = page.iter().position(|m| id_of(m).is_some_and(|id| known.contains(id)));
-            fresh.extend(page.into_iter().take(at.unwrap_or(len)).filter_map(parse));
+            fresh.extend(page.into_iter().take(at.unwrap_or(len)).filter_map(parse).map(|(raw, m)| (raw, self.archive.share(m))));
             if at.is_some() || list.ids.is_empty() || len < PAGE_SIZE {
                 joined = true;
                 // First visit: one page. Fewer than a full page means the end of history.
@@ -294,7 +391,13 @@ impl<S: MatchSource> ArchiveService<S> {
             // Show partial results while catching up.
             let found = fresh.len();
             self.set_status(key, |s| s.found = found);
-            let mut matches: Vec<Arc<Match>> = fresh.iter().map(|f| f.1.clone()).collect();
+            // What is on show is on disk, so a match can be opened from it.
+            if self.generation(puuid) == generation {
+                let lists = stored.lock().unwrap().lists.clone();
+                self.persist(puuid, lists, fresh[saved..].iter().map(|f| f.0.clone()).collect()).await;
+                saved = fresh.len();
+            }
+            let mut matches: Vec<Arc<ListMatch>> = fresh.iter().map(|f| f.1.clone()).collect();
             matches.extend(view_of(&stored.lock().unwrap(), mode).0);
             self.publish(key, matches, complete);
             start += PAGE_SIZE;
@@ -326,6 +429,7 @@ impl<S: MatchSource> ArchiveService<S> {
         let (archive, id) = (self.archive.clone(), puuid.to_owned());
         let result = tokio::task::spawn_blocking(move || archive.save(&id, &lists, &added)).await;
         if let Err(e) = result.map_err(|e| e.to_string()).and_then(|r| r) {
+            self.unsaved.lock().unwrap().insert(puuid.to_owned());
             log::warn!("archive save failed: {e}");
         }
     }
@@ -339,6 +443,7 @@ impl<S: MatchSource> ArchiveService<S> {
             return;
         };
         let _after_sync = sync.lock().await;
+        let pin = self.pin(puuid);
         self.set_status(&key, |s| {
             s.loading_more = true;
             s.error = None;
@@ -350,7 +455,8 @@ impl<S: MatchSource> ArchiveService<S> {
             Ok(page) if self.generation(puuid) == generation => {
                 let len = page.len();
                 let have: HashSet<&str> = list.ids.iter().map(String::as_str).collect();
-                let older: Vec<(Value, Arc<Match>)> = page.into_iter().filter(|m| id_of(m).is_some_and(|id| !have.contains(id))).filter_map(parse).collect();
+                let older: Vec<(Value, Arc<ListMatch>)> =
+                    page.into_iter().filter(|m| id_of(m).is_some_and(|id| !have.contains(id))).filter_map(parse).map(|(raw, m)| (raw, self.archive.share(m))).collect();
                 let (added, lists, view) = {
                     let mut s = stored.lock().unwrap();
                     let added: Vec<Value> = older.iter().filter(|(_, m)| !s.matches.contains_key(m.id())).map(|f| f.0.clone()).collect();
@@ -372,6 +478,8 @@ impl<S: MatchSource> ArchiveService<S> {
                 s.error = Some(error);
             }),
         }
+        drop(pin);
+        self.evict(KEPT).await;
     }
 
     /// Drops the in-memory copies (the files are removed by `Core::forget_players`).
@@ -380,6 +488,8 @@ impl<S: MatchSource> ArchiveService<S> {
             *self.forgotten.lock().unwrap().entry(p.clone()).or_insert(0) += 1;
         }
         self.entries.lock().unwrap().retain(|k, _| !puuids.contains(&k.0));
+        self.recent.lock().unwrap().retain(|p| !puuids.contains(p));
+        self.unsaved.lock().unwrap().retain(|p| !puuids.contains(p));
         // A held lock means a load is in progress; the generation check covers that case.
         if let Ok(mut loaded) = self.loaded.try_lock() {
             loaded.retain(|k, _| !puuids.contains(k));

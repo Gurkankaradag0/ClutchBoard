@@ -748,7 +748,7 @@ dependencies = [
 
 [[package]]
 name = "clutchboard"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "clutchboard-core",
  "clutchboard-platform",
@@ -775,7 +775,7 @@ dependencies = [
 
 [[package]]
 name = "clutchboard-core"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "base64",
  "chrono",
@@ -794,7 +794,7 @@ dependencies = [
 
 [[package]]
 name = "clutchboard-platform"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "base64",
  "fastframe-instance",

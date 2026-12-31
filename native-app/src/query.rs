@@ -247,6 +247,11 @@ impl Queries {
         self.ctx.request_repaint();
     }
 
+    /// Forgets everything under `prefix` except `key`.
+    pub fn keep_only(&self, prefix: &str, key: &str) {
+        self.entries.borrow_mut().retain(|k, _| k == key || !k.starts_with(prefix));
+    }
+
     /// An infinite query: page `i` is `fetch(i)`, cached as its own entry under `key#i`.
     /// [`Queries::fetch_next`] shows one more page.
     pub fn pages<T, E, F, Fut>(&self, key: &str, options: Options, fetch: F) -> Vec<Query<T, E>>

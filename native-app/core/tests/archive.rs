@@ -3,6 +3,7 @@ use clutchboard_core::henrik::ApiError;
 use clutchboard_core::sync::{ArchiveService, MatchSource};
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
+use tokio::sync::Semaphore;
 
 const P: &str = "aaaa";
 
@@ -10,17 +11,26 @@ fn id(n: usize) -> String {
     format!("{n:04x}")
 }
 
+/// A puuid and what its pages wait for.
+type Hold = Option<(String, Arc<Semaphore>)>;
+
 /// Newest first; `history` grows at the front like Henrik's.
 #[derive(Clone, Default)]
 struct Fake {
     history: Arc<Mutex<Vec<usize>>>,
     calls: Arc<Mutex<Vec<usize>>>,
     fail: Arc<Mutex<bool>>,
+    /// Pages of this player wait for a permit.
+    hold: Arc<Mutex<Hold>>,
 }
 
 impl MatchSource for Fake {
-    async fn page(&self, _: &str, _: &str, _: &str, start: usize) -> Result<Vec<Value>, ApiError> {
+    async fn page(&self, _: &str, puuid: &str, _: &str, start: usize) -> Result<Vec<Value>, ApiError> {
         self.calls.lock().unwrap().push(start);
+        let hold = self.hold.lock().unwrap().clone().filter(|h| h.0 == puuid);
+        if let Some((_, open)) = hold {
+            drop(open.acquire().await);
+        }
         if *self.fail.lock().unwrap() {
             return Err(ApiError::Network { message: "down".into() });
         }
@@ -30,7 +40,16 @@ impl MatchSource for Fake {
 }
 
 fn ids(s: &ArchiveService<Fake>) -> Vec<String> {
-    s.state(P, "").matches.iter().map(|m| m.id().to_owned()).collect()
+    ids_of(s, P)
+}
+
+fn ids_of(s: &ArchiveService<Fake>, puuid: &str) -> Vec<String> {
+    s.state(puuid, "").matches.iter().map(|m| m.id().to_owned()).collect()
+}
+
+fn released(s: &ArchiveService<Fake>, puuid: &str) -> bool {
+    let state = s.state(puuid, "");
+    state.released.is_some() && state.matches.is_empty()
 }
 
 #[tokio::test]
@@ -65,6 +84,9 @@ async fn sync_load_more_and_forget() {
     let file: Value = serde_json::from_slice(&std::fs::read(root.join("matches").join(format!("{}.json", id(3)))).unwrap()).unwrap();
     assert!(file["kills"][0].get("player_locations").is_none());
     assert_eq!(file["rounds"][0]["stats"], json!([]));
+    // The list holds a light match; the page still gets the kills.
+    let full = service.archive.match_file(&id(3)).unwrap();
+    assert_eq!((full.kills.len(), full.rounds.len()), (1, 1));
     *fake.fail.lock().unwrap() = true;
     let again = ArchiveService::new(Arc::new(Archive::new(root.clone())), fake.clone());
     again.ensure("eu", P, "", 0).await;
@@ -74,6 +96,66 @@ async fn sync_load_more_and_forget() {
     again.forget(&[P.to_owned()]);
     again.archive.delete(&[P.to_owned()]).unwrap();
     assert_eq!(std::fs::read_dir(root.join("matches")).unwrap().count(), 0);
+}
+
+#[tokio::test]
+async fn only_the_last_two_profiles_stay_in_memory() {
+    let root = std::env::temp_dir().join(format!("cb-core-lru-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let fake = Fake::default();
+    *fake.history.lock().unwrap() = (0..10).rev().collect();
+    let service = ArchiveService::new(Arc::new(Archive::new(root.clone())), fake.clone());
+    service.ensure("eu", "aaaa", "", 0).await;
+    let first = ids_of(&service, "aaaa");
+    service.ensure("eu", "bbbb", "", 0).await;
+    // Both profiles share the parsed matches.
+    assert!(Arc::ptr_eq(&service.state("aaaa", "").matches[0], &service.state("bbbb", "").matches[0]));
+    service.ensure("eu", "cccc", "", 0).await;
+    assert!(released(&service, "aaaa"));
+    assert_eq!(ids_of(&service, "bbbb"), first);
+    assert_eq!(ids_of(&service, "cccc"), first);
+
+    // Opened again: the same view, from disk.
+    service.reload("aaaa", "").await;
+    assert_eq!(ids_of(&service, "aaaa"), first);
+    service.ensure("eu", "aaaa", "", 0).await;
+    assert_eq!(fake.calls.lock().unwrap().len(), 3, "no request for a profile synced just now");
+    assert!(released(&service, "bbbb"));
+
+    service.release().await;
+    assert!(released(&service, "aaaa") && released(&service, "cccc"));
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[tokio::test]
+async fn a_profile_being_synced_is_not_dropped() {
+    let root = std::env::temp_dir().join(format!("cb-core-busy-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let fake = Fake::default();
+    *fake.history.lock().unwrap() = (0..10).rev().collect();
+    let service = Arc::new(ArchiveService::new(Arc::new(Archive::new(root.clone())), fake.clone()));
+    service.ensure("eu", "aaaa", "", 0).await;
+
+    let open = Arc::new(Semaphore::new(0));
+    *fake.hold.lock().unwrap() = Some(("aaaa".into(), open.clone()));
+    *fake.history.lock().unwrap() = (0..12).rev().collect();
+    let running = tokio::spawn({
+        let service = service.clone();
+        async move { service.ensure("eu", "aaaa", "", 1).await }
+    });
+    while !service.state("aaaa", "").syncing {
+        tokio::task::yield_now().await;
+    }
+    service.ensure("eu", "bbbb", "", 0).await;
+    service.ensure("eu", "cccc", "", 0).await;
+    service.release().await;
+    assert!(!released(&service, "aaaa"));
+    assert!(released(&service, "bbbb"));
+
+    open.add_permits(10);
+    running.await.unwrap();
+    assert_eq!(ids_of(&service, "aaaa").len(), 12);
+    std::fs::remove_dir_all(root).unwrap();
 }
 
 /// Nothing known within 300 matches: the list starts over.

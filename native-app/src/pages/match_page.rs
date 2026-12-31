@@ -145,16 +145,20 @@ pub struct MatchPage {
 }
 
 impl MatchPage {
+    /// Forgets the match; it is read again when shown.
+    pub fn release(&mut self) {
+        self.data = None;
+        self.board = None;
+    }
+
     pub fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let Route::Match { region, id } = cx.route.clone() else { return };
-        // Matches opened from a list are already in the archive.
-        if self.data.is_none() {
-            self.data = cx.services.core.archive.find(&id);
-        }
+        // Lists hold light matches: the full one is read from the archive file.
         if self.data.is_none() {
             let key = format!("match/{id}");
             let core = cx.services.core.clone();
             let query = cx.q.get::<Arc<Match>, ApiError, _, _>(&key, Options::stale(Duration::from_secs(u64::from(u32::MAX))), move || async move { core.match_detail(&region, &id).await });
+            cx.q.keep_only("match/", &key);
             match (&query.data, &query.error) {
                 (Some(m), _) => self.data = Some(Arc::clone(m)),
                 (None, Some(error)) => {

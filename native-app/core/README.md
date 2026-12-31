@@ -28,7 +28,10 @@ let core = Core::new(paths); // api, riot, archive, game_settings, assets, store
 - `set_on_change(repaint)`; `state(puuid, mode) -> ArchiveState { matches, version, is_pending, error,
   syncing, found, has_more, loading_more }` (cheap)
 - `ensure(region, puuid, mode, rev)` when a profile page shows (load, then sync if stale; `rev += 1`
-  = Refresh); `load_more(region, puuid, mode)`; `find(id)`
+  = Refresh); `load_more(region, puuid, mode)`
+- Lists hold `listmatch::ListMatch` (no kills/rounds; the full match is `Archive::match_file`). Only the
+  `KEPT` profiles read last stay in memory: `state.released` + `reload(puuid, mode)` brings one back,
+  `release()` drops all
 - Recompute statistics only when `version` changes.
 
 ## Stats (`stats`, pure)

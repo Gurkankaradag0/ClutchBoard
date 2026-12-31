@@ -5,7 +5,8 @@ use crate::app::Cx;
 use crate::query::{Options, Query};
 use crate::widgets::match_row::RowData;
 use clutchboard_core::henrik::ApiError;
-use clutchboard_core::models::{Account, Match, Mmr, MmrHistoryEntry, StoredMatch};
+use clutchboard_core::listmatch::ListMatch;
+use clutchboard_core::models::{Account, Mmr, MmrHistoryEntry, StoredMatch};
 use clutchboard_core::stats::{self, AvgPerf, DaySummary, KnownOutcomes, Mate, WeaponKills};
 use clutchboard_core::sync::{ArchiveState, SYNC_EVERY};
 use clutchboard_core::time::{full_date, parse_ms};
@@ -95,7 +96,7 @@ pub struct Day {
 
 /// The loaded matches and what the tabs derive from them.
 pub struct Loaded {
-    pub matches: Arc<Vec<Arc<Match>>>,
+    pub matches: Arc<Vec<Arc<ListMatch>>>,
     /// Newest first, grouped by day.
     pub rows: Vec<RowData>,
     pub days: Vec<Day>,
@@ -106,9 +107,9 @@ pub struct Loaded {
 }
 
 impl Loaded {
-    pub fn new(matches: Arc<Vec<Arc<Match>>>, puuid: &str) -> Loaded {
+    pub fn new(matches: Arc<Vec<Arc<ListMatch>>>, puuid: &str) -> Loaded {
         // Grouped by local calendar day: the date part of the full date.
-        let mut groups: IndexMap<String, Vec<Arc<Match>>> = IndexMap::new();
+        let mut groups: IndexMap<String, Vec<Arc<ListMatch>>> = IndexMap::new();
         for m in matches.iter() {
             let full = parse_ms(&m.metadata.started_at).map_or_else(String::new, |ms| full_date(ms, "tr"));
             let day = full.rsplit_once(' ').map_or("", |d| d.0).to_owned();
@@ -172,9 +173,20 @@ impl Archive {
             Ok(())
         });
         let state = cx.services.core.archive.state(&puuid, p.mode);
-        // The archive was forgotten since: sync it again.
         if state.version == 0 && !sync.fetching && sync.version > 0 {
-            cx.q.remove(&key);
+            match state.released {
+                // Dropped from memory since: read it from disk, without asking Henrik.
+                Some(released) => {
+                    let (core, id) = (cx.services.core.clone(), puuid.clone());
+                    let once = Options::stale(Duration::from_secs(u64::from(u32::MAX)));
+                    cx.q.get::<(), (), _, _>(&format!("reload/{puuid}/{mode}/{released}"), once, move || async move {
+                        core.archive.reload(&id, mode).await;
+                        Ok(())
+                    });
+                }
+                // Forgotten: sync it again.
+                None => cx.q.remove(&key),
+            }
         }
 
         let of = format!("{puuid}/{}", p.mode);
@@ -188,7 +200,8 @@ impl Archive {
             // Never stale; dropped a while after nothing shows it.
             let forever = Options::stale(Duration::from_secs(u64::from(u32::MAX)));
             let stores = cx.services.core.stores.clone();
-            let derived = cx.q.get::<Loaded, (), _, _>(&format!("derived/{of}/{}/{}", state.version, stores.names_rev()), forever, move || async move {
+            let key = format!("derived/{of}/{}/{}", state.version, stores.names_rev());
+            let derived = cx.q.get::<Loaded, (), _, _>(&key, forever, move || async move {
                 tokio::task::spawn_blocking(move || {
                     let mut loaded = Loaded::new(matches, &id);
                     stores.rename_mates(&loaded.matches, &mut loaded.mates);
@@ -199,9 +212,17 @@ impl Archive {
             });
             if derived.data.is_some() {
                 self.loaded = derived.data;
+                // Older ones would keep their matches in memory.
+                cx.q.keep_only("derived/", &key);
             }
         }
         Matches { state, loaded: self.loaded.clone() }
+    }
+
+    /// Forgets what was computed; the next [`Archive::get`] does it again.
+    pub fn release(&mut self) {
+        self.of.clear();
+        self.loaded = None;
     }
 
     /// One more page of older matches.

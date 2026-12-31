@@ -480,9 +480,25 @@ fn name_in(matches: &[Arc<Match>], puuid: &str) -> Option<Reveal> {
 }
 
 impl LobbyIntel {
+    /// Forgets the lookups that ran out, except those of `keep`.
+    fn forget_expired(&self, keep: &[&str]) {
+        let now = Instant::now();
+        let mut intel = self.intel.lock().unwrap();
+        intel.histories.retain(|puuid, h| now < h.0 || keep.contains(&puuid.as_str()));
+        intel.reveals.retain(|puuid, r| now < r.0 || keep.contains(&puuid.as_str()));
+    }
+
+    /// Forgets the lookups that ran out (the window went to the tray).
+    pub fn prune(&self) {
+        self.forget_expired(&[]);
+    }
+
     /// Looks up whatever is missing or older than 10 minutes. `changed` runs after each step.
     pub async fn refresh(&self, api: &Api, riot: Option<&RiotLocal>, live: &LiveMatch, changed: &(dyn Fn() + Sync)) {
         let region = henrik_region(&live.region);
+        // Earlier lobbies would otherwise stay until exit.
+        let here: Vec<&str> = live.players().iter().map(|p| p.subject.as_str()).collect();
+        self.forget_expired(&here);
         let lookups = live.players().iter().map(|p| async move {
             let puuid = p.subject.as_str();
             let cached = {

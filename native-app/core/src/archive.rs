@@ -3,6 +3,7 @@
 //! between players. Deleting lists also removes matches no list references anymore.
 
 use crate::fsutil::{read_json, write_atomic};
+use crate::listmatch::ListMatch;
 use crate::models::Match;
 use crate::stores::same_riot_id;
 use indexmap::IndexMap;
@@ -11,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct List {
@@ -32,7 +33,7 @@ pub fn list_key(mode: &str) -> &str {
 #[derive(Default)]
 pub struct Stored {
     pub lists: Lists,
-    pub matches: HashMap<String, Arc<Match>>,
+    pub matches: HashMap<String, Arc<ListMatch>>,
 }
 
 /// Ids are hex + dashes only, so they can't escape the archive directory.
@@ -62,11 +63,13 @@ pub struct Archive {
     root: PathBuf,
     /// Serializes writes and deletes.
     lock: Mutex<()>,
+    /// Matches some profile still holds, so another one doesn't parse its own copy.
+    shared: Mutex<HashMap<String, Weak<ListMatch>>>,
 }
 
 impl Archive {
     pub fn new(root: PathBuf) -> Self {
-        Self { root, lock: Mutex::new(()) }
+        Self { root, lock: Mutex::new(()), shared: Default::default() }
     }
 
     fn lists_dir(&self) -> PathBuf {
@@ -81,14 +84,13 @@ impl Archive {
         Ok(self.lists_dir().join(format!("{}.json", safe(puuid)?)))
     }
 
-    /// One archived match by id. Call off the UI thread.
     /// Who played under this Riot ID in any stored match. Reads every file: only for a typed ID
     /// that nobody has any more.
     pub fn players_named(&self, name: &str, tag: &str) -> Vec<String> {
         let files: Vec<PathBuf> = std::fs::read_dir(self.matches_dir()).into_iter().flatten().flatten().map(|e| e.path()).collect();
         let mut out: Vec<String> = files
             .into_par_iter()
-            .filter_map(|file| read_json::<Match>(&file))
+            .filter_map(|file| read_json::<ListMatch>(&file))
             .flat_map_iter(|m| m.players.into_iter().filter(|p| !p.puuid.is_empty() && same_riot_id((&p.name, &p.tag), (name, tag))).map(|p| p.puuid))
             .collect();
         out.sort_unstable();
@@ -96,8 +98,23 @@ impl Archive {
         out
     }
 
+    /// One archived match by id, with its kills and rounds. Call off the UI thread.
     pub fn match_file(&self, id: &str) -> Option<Arc<Match>> {
         read_json::<Match>(&self.matches_dir().join(format!("{}.json", safe(id).ok()?))).filter(|m| m.id() == id).map(Arc::new)
+    }
+
+    fn held(&self, id: &str) -> Option<Arc<ListMatch>> {
+        self.shared.lock().unwrap().get(id).and_then(Weak::upgrade)
+    }
+
+    /// The copy of this match already in memory if there is one, else `m`, remembered.
+    pub fn share(&self, m: Arc<ListMatch>) -> Arc<ListMatch> {
+        let mut shared = self.shared.lock().unwrap();
+        if let Some(held) = shared.get(m.id()).and_then(Weak::upgrade) {
+            return held;
+        }
+        shared.insert(m.id().to_owned(), Arc::downgrade(&m));
+        m
     }
 
     /// Lists and matches for a player; match files are parsed in parallel. Call off the UI thread.
@@ -112,10 +129,12 @@ impl Archive {
             .collect::<Vec<_>>()
             .into_par_iter()
             .filter_map(|id| {
-                let m = read_json::<Match>(&dir.join(format!("{}.json", safe(id).ok()?)))?;
-                Some((id.to_owned(), Arc::new(m)))
+                // Lightened right here, so full matches never pile up.
+                let m = self.held(id).or_else(|| Some(self.share(Arc::new(read_json::<ListMatch>(&dir.join(format!("{}.json", safe(id).ok()?)))?))))?;
+                Some((id.to_owned(), m))
             })
             .collect();
+        self.shared.lock().unwrap().retain(|_, m| m.strong_count() > 0);
         Ok(Stored { lists, matches })
     }
 

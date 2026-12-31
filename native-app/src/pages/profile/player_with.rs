@@ -28,6 +28,14 @@ pub struct PlayerWithTab {
 }
 
 impl PlayerWithTab {
+    pub fn release(&mut self) {
+        self.archive.release();
+        self.rr = Default::default();
+        self.of = Default::default();
+        self.shared = Vec::new();
+        self.list = Default::default();
+    }
+
     fn prepare(&mut self, loaded: &Arc<Loaded>, mate: &Mate) {
         let of = (Arc::as_ptr(loaded) as usize, mate.puuid.clone());
         if of == self.of {

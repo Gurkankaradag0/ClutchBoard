@@ -49,6 +49,13 @@ pub struct ProfilePage {
 }
 
 impl ProfilePage {
+    pub fn release(&mut self) {
+        self.overview.release();
+        self.matches.release();
+        self.players.release();
+        self.player_with.release();
+    }
+
     pub fn new(name: &str, tag: &str, puuid: Option<&str>) -> Self {
         Self {
             name: name.to_owned(),

@@ -2,10 +2,10 @@
 //! change (`ArchiveState::version`), not per frame.
 
 use crate::json::js_round;
+use crate::listmatch::MatchView;
 use crate::models::{Match, MatchPlayer, StoredMatch};
 use indexmap::{IndexMap, IndexSet};
 use serde::Serialize;
-use std::borrow::Borrow;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -40,15 +40,15 @@ pub fn kd(kills: i64, deaths: i64) -> f64 {
     if deaths != 0 { kills as f64 / deaths as f64 } else { kills as f64 }
 }
 
-pub fn round_count(m: &Match) -> usize {
-    if !m.rounds.is_empty() {
-        return m.rounds.len();
+pub fn round_count<M: MatchView + ?Sized>(m: &M) -> usize {
+    if m.listed_rounds() > 0 {
+        return m.listed_rounds();
     }
-    m.teams.iter().map(|t| t.rounds.won + t.rounds.lost).max().unwrap_or(1).max(1) as usize
+    m.teams().iter().map(|t| t.rounds.won + t.rounds.lost).max().unwrap_or(1).max(1) as usize
 }
 
-pub fn find_player<'a>(m: &'a Match, puuid: &str) -> Option<&'a MatchPlayer> {
-    m.players.iter().find(|p| p.puuid == puuid)
+pub fn find_player<'a, M: MatchView + ?Sized>(m: &'a M, puuid: &str) -> Option<&'a MatchPlayer> {
+    m.players().iter().find(|p| p.puuid == puuid)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -62,20 +62,20 @@ pub struct MatchResult {
 }
 
 /// Deathmatch: Henrik v4 gives every player a team of their own, so there are no two sides.
-pub fn is_free_for_all(m: &Match) -> bool {
-    m.players.len() > 2 && m.teams.len() == m.players.len()
+pub fn is_free_for_all<M: MatchView + ?Sized>(m: &M) -> bool {
+    m.players().len() > 2 && m.teams().len() == m.players().len()
 }
 
 /// Player's team score first. Deathmatch has no teams, so placement 1 counts as a win.
-pub fn match_result(m: &Match, puuid: &str) -> MatchResult {
+pub fn match_result<M: MatchView + ?Sized>(m: &M, puuid: &str) -> MatchResult {
     let me = find_player(m, puuid);
-    let mine = me.and_then(|me| m.teams.iter().find(|t| t.team_id == me.team_id));
+    let mine = me.and_then(|me| m.teams().iter().find(|t| t.team_id == me.team_id));
     match mine {
-        Some(mine) if m.teams.len() >= 2 && !is_free_for_all(m) => {
+        Some(mine) if m.teams().len() >= 2 && !is_free_for_all(m) => {
             // Use `won`: a surrendered match can end level (3-3). A draw means neither team won.
             let outcome = if mine.won {
                 Outcome::Win
-            } else if m.teams.iter().any(|t| t.won) {
+            } else if m.teams().iter().any(|t| t.won) {
                 Outcome::Loss
             } else {
                 Outcome::Draw
@@ -83,7 +83,7 @@ pub fn match_result(m: &Match, puuid: &str) -> MatchResult {
             MatchResult { outcome, us: mine.rounds.won, them: mine.rounds.lost, placement: None }
         }
         _ => {
-            let mut sorted: Vec<&MatchPlayer> = m.players.iter().collect();
+            let mut sorted: Vec<&MatchPlayer> = m.players().iter().collect();
             sorted.sort_by_key(|p| std::cmp::Reverse(p.stats.score));
             let placement = sorted.iter().position(|p| p.puuid == puuid).map_or(0, |i| i + 1);
             MatchResult { outcome: if placement == 1 { Outcome::Win } else { Outcome::Loss }, us: me.map_or(0, |p| p.stats.kills), them: me.map_or(0, |p| p.stats.deaths), placement: Some(placement) }
@@ -192,11 +192,14 @@ pub struct Party {
     pub size: usize,
 }
 
-/// Parties of 2+ (same `party_id`) -> group color per puuid, unique across the match.
+/// Parties of 2+ (same `party_id`) -> group color per puuid, unique across the match. A party split
+/// over two teams counts per team; a free-for-all has no teams to split over.
 pub fn party_groups(m: &Match) -> HashMap<String, Party> {
     let mut groups: IndexMap<(&str, &str), Vec<&MatchPlayer>> = IndexMap::new();
+    let free_for_all = is_free_for_all(m);
     for p in m.players.iter().filter(|p| !p.party_id.is_empty()) {
-        groups.entry((&p.team_id, &p.party_id)).or_default().push(p);
+        let team = if free_for_all { "" } else { p.team_id.as_str() };
+        groups.entry((team, p.party_id.as_str())).or_default().push(p);
     }
     let mut out = HashMap::new();
     for (next, members) in groups.values().filter(|g| g.len() >= 2).enumerate() {
@@ -220,9 +223,9 @@ pub struct Mvps {
 }
 
 /// Match MVP and team MVPs.
-pub fn mvps(m: &Match) -> Mvps {
+pub fn mvps<M: MatchView + ?Sized>(m: &M) -> Mvps {
     let top = |team: Option<&str>| {
-        m.players
+        m.players()
             .iter()
             .filter(|p| team.is_none_or(|t| p.team_id == t))
             .fold(None::<&MatchPlayer>, |a, b| match a {
@@ -231,7 +234,7 @@ pub fn mvps(m: &Match) -> Mvps {
             })
             .map(|p| p.puuid.clone())
     };
-    Mvps { match_mvp: top(None), team: m.teams.iter().filter_map(|t| top(Some(&t.team_id))).collect() }
+    Mvps { match_mvp: top(None), team: m.teams().iter().filter_map(|t| top(Some(&t.team_id))).collect() }
 }
 
 // ---- Many matches (stored-matches) ----
@@ -256,8 +259,8 @@ pub struct Agg {
 /// Real results from loaded full matches; they beat the score-based guess.
 pub type KnownOutcomes = HashMap<String, Outcome>;
 
-pub fn known_outcomes<M: Borrow<Match>>(ms: &[M], puuid: &str) -> KnownOutcomes {
-    ms.iter().map(Borrow::borrow).filter(|m| find_player(m, puuid).is_some()).map(|m| (m.metadata.match_id.clone(), match_result(m, puuid).outcome)).collect()
+pub fn known_outcomes<M: MatchView>(ms: &[M], puuid: &str) -> KnownOutcomes {
+    ms.iter().filter(|m| find_player(*m, puuid).is_some()).map(|m| (m.metadata().match_id.clone(), match_result(m, puuid).outcome)).collect()
 }
 
 /// stored-matches has no result field, so it's derived from the score unless `known` has it.
@@ -369,8 +372,8 @@ pub struct AvgPerf {
 }
 
 /// Average Performance Score over loaded matches (13.06+ only).
-pub fn avg_performance<M: Borrow<Match>>(ms: &[M], puuid: &str) -> Option<AvgPerf> {
-    let scores: Vec<f64> = ms.iter().filter_map(|m| find_player(m.borrow(), puuid)?.performance.as_ref()?.score).collect();
+pub fn avg_performance<M: MatchView>(ms: &[M], puuid: &str) -> Option<AvgPerf> {
+    let scores: Vec<f64> = ms.iter().filter_map(|m| find_player(m, puuid)?.performance.as_ref()?.score).collect();
     (!scores.is_empty()).then(|| AvgPerf { avg: scores.iter().sum::<f64>() / scores.len() as f64, n: scores.len() })
 }
 
@@ -383,20 +386,12 @@ pub struct WeaponKills {
     pub kills: u32,
 }
 
-pub fn weapon_kills<M: Borrow<Match>>(ms: &[M], puuid: &str) -> Vec<WeaponKills> {
+pub fn weapon_kills<M: MatchView>(ms: &[M], puuid: &str) -> Vec<WeaponKills> {
     let mut out: IndexMap<String, WeaponKills> = IndexMap::new();
     for m in ms {
-        for k in &m.borrow().kills {
-            if k.killer.puuid != puuid || k.victim.puuid == puuid {
-                continue;
-            }
-            let Some(w) = &k.weapon else { continue };
-            let Some(name) = w.name.as_deref().filter(|n| !n.is_empty()) else { continue };
-            if w.id.is_empty() || w.kind != "Weapon" {
-                continue;
-            }
-            out.entry(w.id.clone()).or_insert_with(|| WeaponKills { id: w.id.clone(), name: name.to_owned(), kills: 0 }).kills += 1;
-        }
+        m.weapons_of(puuid, &mut |id, name, kills| {
+            out.entry(id.to_owned()).or_insert_with(|| WeaponKills { id: id.to_owned(), name: name.to_owned(), kills: 0 }).kills += kills;
+        });
     }
     let mut list: Vec<WeaponKills> = out.into_values().collect();
     list.sort_by_key(|w| std::cmp::Reverse(w.kills));
@@ -438,7 +433,7 @@ pub struct Mate {
     pub together: u32,
     pub same_team: u32,
     pub enemy: u32,
-    /// Results on the same team only.
+    /// Results on the same team only (a free-for-all has none).
     pub wins: u32,
     pub losses: u32,
     pub kills: i64,
@@ -455,10 +450,14 @@ pub struct Mate {
     pub matches: IndexMap<String, Relation>,
 }
 
-pub fn relation_of(me: &MatchPlayer, p: &MatchPlayer) -> Relation {
-    if p.team_id != me.team_id {
+/// In a free-for-all every player has a team of their own: only the party tells who queued together.
+pub fn relation_of(me: &MatchPlayer, p: &MatchPlayer, free_for_all: bool) -> Relation {
+    let same_party = !me.party_id.is_empty() && p.party_id == me.party_id;
+    if free_for_all {
+        if same_party { Relation::Together } else { Relation::Enemy }
+    } else if p.team_id != me.team_id {
         Relation::Enemy
-    } else if !me.party_id.is_empty() && p.party_id == me.party_id {
+    } else if same_party {
         Relation::Together
     } else {
         Relation::Team
@@ -467,19 +466,19 @@ pub fn relation_of(me: &MatchPlayer, p: &MatchPlayer) -> Relation {
 
 /// Everyone in the loaded matches, one row per puuid under the name of the newest of them (the
 /// input order doesn't matter). Order: shared matches, then matches together, then most recent.
-pub fn teammates<M: Borrow<Match>>(ms: &[M], puuid: &str) -> Vec<Mate> {
+pub fn teammates<M: MatchView>(ms: &[M], puuid: &str) -> Vec<Mate> {
     let mut out: IndexMap<String, Mate> = IndexMap::new();
     for m in ms {
-        let m: &Match = m.borrow();
         let Some(me) = find_player(m, puuid) else { continue };
         let outcome = match_result(m, puuid).outcome;
         let rounds = round_count(m);
-        for p in &m.players {
+        let free_for_all = is_free_for_all(m);
+        for p in m.players() {
             // Without a puuid there is no telling who is who.
             if p.puuid == puuid || p.puuid.is_empty() {
                 continue;
             }
-            let rel = relation_of(me, p);
+            let rel = relation_of(me, p, free_for_all);
             let row = out.entry(p.puuid.clone()).or_insert_with(|| Mate {
                 puuid: p.puuid.clone(),
                 name: p.name.clone(),
@@ -502,32 +501,35 @@ pub fn teammates<M: Borrow<Match>>(ms: &[M], puuid: &str) -> Vec<Mate> {
                 shots: 0,
                 my_kills: 0,
                 my_deaths: 0,
-                last: m.metadata.started_at.clone(),
+                last: m.metadata().started_at.clone(),
                 matches: IndexMap::new(),
             });
             // ISO times compare as text.
-            if m.metadata.started_at > row.last {
+            if m.metadata().started_at > row.last {
                 row.name.clone_from(&p.name);
                 row.tag.clone_from(&p.tag);
                 row.card.clone_from(&p.customization.card);
                 row.tier = p.tier.id;
                 row.tier_name.clone_from(&p.tier.name);
-                row.last.clone_from(&m.metadata.started_at);
+                row.last.clone_from(&m.metadata().started_at);
             }
             let s = &p.stats;
             row.met += 1;
-            row.matches.insert(m.metadata.match_id.clone(), rel);
+            row.matches.insert(m.metadata().match_id.clone(), rel);
             if rel == Relation::Enemy {
                 row.enemy += 1;
             } else {
-                row.same_team += 1;
                 if rel == Relation::Together {
                     row.together += 1;
                 }
-                match outcome {
-                    Outcome::Win => row.wins += 1,
-                    Outcome::Loss => row.losses += 1,
-                    Outcome::Draw => {}
+                // Queued together in a free-for-all: no team, and the placement is not a shared result.
+                if !free_for_all {
+                    row.same_team += 1;
+                    match outcome {
+                        Outcome::Win => row.wins += 1,
+                        Outcome::Loss => row.losses += 1,
+                        Outcome::Draw => {}
+                    }
                 }
             }
             row.kills += s.kills;
@@ -577,16 +579,16 @@ pub struct DaySummary {
     pub kd: f64,
 }
 
-pub fn day_summary<M: Borrow<Match>>(ms: &[M], puuid: &str) -> DaySummary {
+pub fn day_summary<M: MatchView>(ms: &[M], puuid: &str) -> DaySummary {
     let mut out = DaySummary { wins: 0, draws: 0, losses: 0, kd: 0.0 };
     let (mut kills, mut deaths) = (0, 0);
     for m in ms {
-        match match_result(m.borrow(), puuid).outcome {
+        match match_result(m, puuid).outcome {
             Outcome::Win => out.wins += 1,
             Outcome::Loss => out.losses += 1,
             Outcome::Draw => out.draws += 1,
         }
-        if let Some(p) = find_player(m.borrow(), puuid) {
+        if let Some(p) = find_player(m, puuid) {
             kills += p.stats.kills;
             deaths += p.stats.deaths;
         }

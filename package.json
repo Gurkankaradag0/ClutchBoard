@@ -1,7 +1,7 @@
 {
     "name": "clutchboard",
     "private": true,
-    "version": "0.7.0",
+    "version": "0.7.1",
     "type": "module",
     "scripts": {
         "dev": "cargo run --manifest-path native-app/Cargo.toml -p clutchboard",

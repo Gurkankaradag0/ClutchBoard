@@ -1,6 +1,7 @@
 use clutchboard_core::Profile;
 use clutchboard_core::archive::Archive;
 use clutchboard_core::henrik::ApiError;
+use clutchboard_core::listmatch::ListMatch;
 use clutchboard_core::models::{Account, Match, MatchPlayer};
 use clutchboard_core::profile::{Accounts, open};
 use clutchboard_core::stats::teammates;
@@ -230,7 +231,7 @@ fn a_mate_who_renamed_stays_one_row() {
     history.play(4..=6, "Newowner", "Yyy");
     block(service.ensure("eu", "me", "", 1));
 
-    let one_row = |matches: &[Arc<Match>]| {
+    let one_row = |matches: &[Arc<ListMatch>]| {
         let mut mates = teammates(matches, "me");
         stores.rename_mates(matches, &mut mates);
         assert_eq!(mates.len(), 1, "one row, and nobody made of the players without a puuid");

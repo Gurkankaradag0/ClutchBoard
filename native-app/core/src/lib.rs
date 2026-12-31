@@ -13,6 +13,7 @@ pub mod game_settings;
 pub mod henrik;
 pub mod json;
 pub mod label;
+pub mod listmatch;
 pub mod local;
 pub mod models;
 pub mod profile;

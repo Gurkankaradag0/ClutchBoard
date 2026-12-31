@@ -91,17 +91,12 @@ impl Core {
         &self.api.henrik
     }
 
-    /// The copy in memory or in the archive if there is one, else Henrik (kept forever).
+    /// The archived copy if there is one, else Henrik (kept forever).
     pub async fn match_detail(&self, region: &str, id: &str) -> Result<Arc<Match>, ApiError> {
-        let m = match self.archive.find(id) {
+        let (archive, wanted) = (self.archive.archive.clone(), id.to_owned());
+        let m = match tokio::task::spawn_blocking(move || archive.match_file(&wanted)).await.ok().flatten() {
             Some(m) => m,
-            None => {
-                let (archive, wanted) = (self.archive.archive.clone(), id.to_owned());
-                match tokio::task::spawn_blocking(move || archive.match_file(&wanted)).await.ok().flatten() {
-                    Some(m) => m,
-                    None => self.api.match_detail(region, id).await?,
-                }
-            }
+            None => self.api.match_detail(region, id).await?,
         };
         self.stores.index_matches(std::slice::from_ref(&m));
         Ok(m)

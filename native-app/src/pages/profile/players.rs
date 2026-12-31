@@ -19,6 +19,11 @@ pub struct PlayersTab {
 }
 
 impl PlayersTab {
+    pub fn release(&mut self) {
+        self.archive.release();
+        self.of = Default::default();
+    }
+
     pub fn ui(&mut self, ui: &mut Ui, cx: &mut Cx, p: &Profile) {
         let matches = self.archive.get(cx, p);
         page(ui, 1216.0, 32.0, 24.0, 24.0, |ui| {

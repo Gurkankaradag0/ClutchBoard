@@ -3,16 +3,16 @@
 
 use crate::fsutil::{now_ms, read_json, read_store, write_json};
 use crate::json::nd;
-use crate::models::{Account, Match};
+use crate::listmatch::MatchView;
+use crate::models::Account;
 use crate::stats::Mate;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::borrow::Borrow;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
 
 /// Favorites don't count toward the limit.
 pub const MAX_RECENT: usize = 12;
@@ -572,7 +572,7 @@ impl Stores {
     }
 
     /// Lists the people in these matches under today's names: the matches keep those of their day.
-    pub fn rename_mates(&self, matches: &[Arc<Match>], mates: &mut [Mate]) {
+    pub fn rename_mates<M: MatchView>(&self, matches: &[M], mates: &mut [Mate]) {
         // Matches read from the archive may know names the index doesn't yet.
         self.index_matches(matches);
         let seen = self.seen.lock().unwrap();
@@ -585,19 +585,18 @@ impl Stores {
     }
 
     /// Indexes everyone in these matches.
-    pub fn index_matches<M: Borrow<Match>>(&self, matches: &[M]) {
+    pub fn index_matches<M: MatchView>(&self, matches: &[M]) {
         let now = now_ms() as i64;
         self.add_seen(matches.iter().flat_map(|m| {
-            let m: &Match = m.borrow();
-            let seen = crate::time::parse_ms(&m.metadata.started_at).filter(|t| *t != 0).unwrap_or(now);
-            m.players.iter().map(move |p| SeenPlayer {
+            let seen = crate::time::parse_ms(&m.metadata().started_at).filter(|t| *t != 0).unwrap_or(now);
+            m.players().iter().map(move |p| SeenPlayer {
                 puuid: p.puuid.clone(),
                 name: p.name.clone(),
                 tag: p.tag.clone(),
                 card: p.customization.card.clone(),
                 tier: p.tier.id,
                 tier_name: p.tier.name.clone(),
-                region: m.metadata.region.clone(),
+                region: m.metadata().region.clone(),
                 seen,
                 ..Default::default()
             })

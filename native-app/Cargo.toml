@@ -2,9 +2,12 @@
 resolver = "3"
 members = ["core", "platform"]
 
+[workspace.package]
+version = "0.7.1"
+
 [package]
 name = "clutchboard"
-version = "0.7.0"
+version.workspace = true
 edition = "2024"
 publish = false
 

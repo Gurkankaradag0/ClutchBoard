@@ -8,7 +8,7 @@ use crate::theme::*;
 use crate::widgets::paint::{To, fade};
 use crate::widgets::{Side, rank, tooltip};
 use clutchboard_core::assets::img as urls;
-use clutchboard_core::models::Match;
+use clutchboard_core::listmatch::ListMatch;
 use clutchboard_core::stats::{self, Mvps, Outcome, Relation};
 use clutchboard_core::time::parse_ms;
 use egui::{Align2, Color32, CursorIcon, Rect, Response, Sense, Ui, Vec2, pos2};
@@ -53,9 +53,9 @@ pub struct RowData {
 
 impl RowData {
     /// `None` when the player is not in the match.
-    pub fn new(m: &Match, puuid: &str) -> Option<RowData> {
+    pub fn new(m: &ListMatch, puuid: &str) -> Option<RowData> {
         let me = stats::find_player(m, puuid)?;
-        let line = stats::match_lines(m).into_iter().find(|l| l.player.puuid == puuid);
+        let rounds = stats::round_count(m) as f64;
         let Mvps { match_mvp, team } = stats::mvps(m);
         let res = stats::match_result(m, puuid);
         let s = &me.stats;
@@ -84,9 +84,9 @@ impl RowData {
             deaths: s.deaths,
             assists: s.assists,
             hs: stats::pct(s.headshots as f64, (s.headshots + s.bodyshots + s.legshots) as f64),
-            adr: line.as_ref().map_or(0.0, |l| l.adr),
+            adr: stats::ratio(s.damage.dealt as f64, rounds),
             perf: me.performance.as_ref().map(|p| p.score),
-            acs: line.as_ref().map_or(0.0, |l| l.acs),
+            acs: stats::ratio(s.score as f64, rounds),
             badge,
         })
     }
@@ -246,6 +246,6 @@ mod tests {
 
     #[test]
     fn row_of_a_missing_player_is_none() {
-        assert!(RowData::new(&Match::default(), "nobody").is_none());
+        assert!(RowData::new(&ListMatch::default(), "nobody").is_none());
     }
 }

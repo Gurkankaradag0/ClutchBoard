@@ -59,6 +59,15 @@ pub struct OverviewTab {
 }
 
 impl OverviewTab {
+    /// The chosen season stays.
+    pub fn release(&mut self) {
+        self.archive.release();
+        self.rr = Default::default();
+        self.stored = Default::default();
+        self.history = Default::default();
+        self.numbers = None;
+    }
+
     pub fn ui(&mut self, ui: &mut Ui, cx: &mut Cx, p: &Profile) {
         let (stored_key, stored) = stored(cx, p);
         let of = format!("{}/{}", p.account.puuid, p.mode);

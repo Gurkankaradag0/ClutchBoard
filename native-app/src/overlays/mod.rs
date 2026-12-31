@@ -322,6 +322,10 @@ pub struct Overlays {
 }
 
 impl Overlays {
+    pub fn any_open(&self) -> bool {
+        !self.panels.is_empty()
+    }
+
     fn open(&mut self, id: &str, title: String, services: &Services) {
         if self.panels.iter().any(|(open, _)| open == id) {
             return;

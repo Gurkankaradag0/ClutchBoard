@@ -9,7 +9,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
-const MEMORY_BUDGET: usize = 160 * 1024 * 1024;
+const MEMORY_BUDGET: usize = 48 * 1024 * 1024;
+/// An image off screen for this long is dropped; the disk cache brings it back.
+const UNSEEN: Duration = Duration::from_secs(60);
+const SWEEP_EVERY: Duration = Duration::from_secs(15);
 const DISK_TTL: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 const RETRY_AFTER: Duration = Duration::from_secs(60);
 const PARALLEL: usize = 8;
@@ -44,8 +47,28 @@ enum Slot {
         texture: TextureHandle,
         bytes: usize,
         used: Instant,
+        drawn: Drawn,
     },
     Failed(Instant),
+}
+
+/// Per window, the last egui pass that drew the image.
+type Drawn = Vec<(ViewportId, u64)>;
+
+/// Was it drawn in the last pass of a window (or in the running one)? An idle window runs no
+/// passes, so this holds however long it stays; a closed one counts no passes.
+fn on_screen(ctx: &egui::Context, drawn: &[(ViewportId, u64)]) -> bool {
+    drawn.iter().any(|(viewport, pass)| {
+        let now = ctx.cumulative_pass_nr_for(*viewport);
+        now != 0 && (now == *pass || now == pass + 1)
+    })
+}
+
+fn mark(drawn: &mut Drawn, viewport: ViewportId, pass: u64) {
+    match drawn.iter_mut().find(|d| d.0 == viewport) {
+        Some(d) => d.1 = pass,
+        None => drawn.push((viewport, pass)),
+    }
 }
 
 pub struct Images {
@@ -69,12 +92,37 @@ fn id() -> Id {
 pub fn install(ctx: &egui::Context, runtime: tokio::runtime::Handle, http: reqwest::Client, dir: PathBuf) {
     let old = dir.clone();
     runtime.spawn_blocking(move || prune(&old, DISK_TTL));
-    let images = Arc::new(Images { runtime, http, dir, slots: Mutex::default(), downloads: Mutex::default(), permits: tokio::sync::Semaphore::new(PARALLEL) });
-    ctx.data_mut(|d| d.insert_temp(id(), images));
+    let images = Arc::new(Images { runtime: runtime.clone(), http, dir, slots: Mutex::default(), downloads: Mutex::default(), permits: tokio::sync::Semaphore::new(PARALLEL) });
+    ctx.data_mut(|d| d.insert_temp(id(), images.clone()));
+    let ctx = ctx.clone();
+    runtime.spawn(async move {
+        let mut tick = tokio::time::interval(SWEEP_EVERY);
+        loop {
+            tick.tick().await;
+            let freed = evict(&mut lock(&images.slots), MEMORY_BUDGET, Instant::now(), |drawn| on_screen(&ctx, drawn));
+            // Textures are freed by the next pass. Nothing to free: stay idle.
+            if freed {
+                ctx.request_repaint();
+            }
+        }
+    });
 }
 
 fn store(ctx: &egui::Context) -> Option<Arc<Images>> {
     ctx.data(|d| d.get_temp::<Arc<Images>>(id()))
+}
+
+/// Drops every image no other window shows: the main window is in the tray.
+pub fn release(ctx: &egui::Context) {
+    let Some(store) = store(ctx) else { return };
+    lock(&store.slots).retain(|_, slot| match slot {
+        Slot::Loading(_) => true,
+        Slot::Ready { drawn, .. } => {
+            drawn.retain(|d| d.0 != ViewportId::ROOT);
+            on_screen(ctx, drawn)
+        }
+        Slot::Decoded { .. } | Slot::Failed(_) => false,
+    });
 }
 
 /// Images still loading (the screenshot harness waits for zero).
@@ -155,7 +203,17 @@ impl Images {
     /// The file's bytes, from disk or the network.
     async fn bytes(&self, url: &str) -> Option<Vec<u8>> {
         let gate = lock(&self.downloads).entry(url.to_owned()).or_default().clone();
-        let _once = gate.lock().await;
+        let bytes = {
+            let _once = gate.lock().await;
+            self.read_or_fetch(url).await
+        };
+        drop(gate);
+        // Only the ones somebody is waiting on stay.
+        lock(&self.downloads).retain(|_, g| Arc::strong_count(g) > 1);
+        bytes
+    }
+
+    async fn read_or_fetch(&self, url: &str) -> Option<Vec<u8>> {
         let path = self.file(url);
         if let Ok(bytes) = std::fs::read(&path) {
             // Keeps files that are still shown from being pruned.
@@ -197,16 +255,18 @@ impl Images {
                     ctx.request_repaint_of(viewport);
                 }
             }
-            evict(&mut slots, MEMORY_BUDGET);
+            evict(&mut slots, MEMORY_BUDGET, Instant::now(), |drawn| on_screen(&ctx, drawn));
         });
     }
 
     fn get(self: &Arc<Self>, ctx: &egui::Context, key: Key) -> Option<TextureHandle> {
         let viewport = ctx.viewport_id();
+        let pass = ctx.cumulative_pass_nr();
         let mut slots = lock(&self.slots);
         match slots.get_mut(&key) {
-            Some(Slot::Ready { texture, used, .. }) => {
+            Some(Slot::Ready { texture, used, drawn, .. }) => {
                 *used = Instant::now();
+                mark(drawn, viewport, pass);
                 return Some(texture.clone());
             }
             Some(Slot::Loading(viewports)) => {
@@ -223,7 +283,7 @@ impl Images {
                 }
                 let options = TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..TextureOptions::LINEAR };
                 let texture = ctx.load_texture(key.url.clone(), std::mem::take(image), options);
-                slots.insert(key, Slot::Ready { texture: texture.clone(), bytes, used: Instant::now() });
+                slots.insert(key, Slot::Ready { texture: texture.clone(), bytes, used: Instant::now(), drawn: vec![(viewport, pass)] });
                 return Some(texture);
             }
             _ => {}
@@ -257,28 +317,44 @@ fn take_budget(ctx: &egui::Context, bytes: usize) -> bool {
     })
 }
 
-/// Drops the least recently drawn textures over the budget.
-fn evict(slots: &mut HashMap<Key, Slot>, budget: usize) {
-    let mut ready: Vec<(Instant, usize, Key)> = slots
-        .iter()
-        .filter_map(|(k, v)| match v {
-            Slot::Ready { bytes, used, .. } => Some((*used, *bytes, k.clone())),
-            Slot::Decoded { image, used } => Some((*used, gpu_bytes(image), k.clone())),
-            _ => None,
-        })
-        .collect();
-    let mut total: usize = ready.iter().map(|r| r.1).sum();
-    if total <= budget {
-        return;
+/// Drops what has been off screen for [`UNSEEN`], then the least recently drawn of the rest
+/// while over `budget`. What is on screen stays, also when it alone is over the budget. True if
+/// something was freed.
+fn evict(slots: &mut HashMap<Key, Slot>, budget: usize, now: Instant, shown: impl Fn(&[(ViewportId, u64)]) -> bool) -> bool {
+    let before = slots.len();
+    slots.retain(|_, slot| match slot {
+        Slot::Loading(_) => true,
+        Slot::Ready { used, drawn, .. } => {
+            if shown(drawn.as_slice()) {
+                *used = now;
+            }
+            now.saturating_duration_since(*used) < UNSEEN
+        }
+        Slot::Decoded { used, .. } | Slot::Failed(used) => now.saturating_duration_since(*used) < UNSEEN,
+    });
+    let mut total = 0;
+    let mut spare: Vec<(Instant, usize, Key)> = Vec::new();
+    for (key, slot) in slots.iter() {
+        let (used, bytes, visible) = match slot {
+            Slot::Ready { bytes, used, drawn, .. } => (*used, *bytes, shown(drawn.as_slice())),
+            Slot::Decoded { image, used } => (*used, gpu_bytes(image), false),
+            _ => continue,
+        };
+        total += bytes;
+        // Just decoded or drawn: a pass may be about to show it.
+        if !visible && now.saturating_duration_since(used) >= Duration::from_secs(2) {
+            spare.push((used, bytes, key.clone()));
+        }
     }
-    ready.sort_by_key(|r| r.0);
-    for (used, bytes, key) in ready {
-        if total <= budget || used.elapsed() < Duration::from_secs(2) {
+    spare.sort_by_key(|r| r.0);
+    for (_, bytes, key) in spare {
+        if total <= budget {
             break;
         }
         slots.remove(&key);
         total -= bytes;
     }
+    slots.len() != before
 }
 
 /// A remote picture. `img(url).size(..).ui(ui)` or `.paint_at(ui, rect)`.
@@ -383,6 +459,33 @@ mod tests {
         let rect = contain_rect(Vec2::new(200.0, 100.0), target, Vec2::splat(0.5));
         assert_eq!(rect, Rect::from_min_max(egui::pos2(0.0, 25.0), egui::pos2(100.0, 75.0)));
         assert_eq!((bucket(40.2), bucket(97.0)), (41, 128));
+    }
+
+    #[test]
+    fn eviction_by_age_and_budget_spares_what_is_on_screen() {
+        let ctx = egui::Context::default();
+        let texture = ctx.load_texture("t", ColorImage::filled([1, 1], Color32::WHITE), TextureOptions::LINEAR);
+        let key = |url: &str| Key { url: url.into(), size: (1, 1), fit: Fit::Cover, gray: false };
+        let start = Instant::now();
+        let ready = |used: Instant, visible: bool| Slot::Ready { texture: texture.clone(), bytes: 10, used, drawn: if visible { vec![(ViewportId::ROOT, 0)] } else { Vec::new() } };
+        let now = start + UNSEEN * 2;
+        let mut slots = HashMap::from([
+            (key("visible"), ready(start, true)),
+            (key("old"), ready(start, false)),
+            (key("older"), ready(now - Duration::from_secs(30), false)),
+            (key("newer"), ready(now - Duration::from_secs(20), false)),
+        ]);
+        let shown = |drawn: &[(ViewportId, u64)]| !drawn.is_empty();
+        assert!(evict(&mut slots, 100, now, shown));
+        assert_eq!(slots.len(), 3, "only the one unseen for a minute");
+        assert!(evict(&mut slots, 20, now, shown));
+        assert!(slots.contains_key(&key("visible")) && slots.contains_key(&key("newer")));
+        assert_eq!(slots.len(), 2, "the oldest goes first");
+        assert!(evict(&mut slots, 0, now, shown));
+        assert_eq!(slots.keys().map(|k| k.url.as_str()).collect::<Vec<_>>(), ["visible"]);
+        assert!(!evict(&mut slots, 0, now + UNSEEN * 10, shown), "on screen stays however long");
+        // A window that is gone counts no passes, whatever it drew last.
+        assert!(!on_screen(&ctx, &[(ViewportId::from_hash_of("closed"), 0), (ViewportId::ROOT, 5)]));
     }
 
     #[test]

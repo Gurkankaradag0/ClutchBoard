@@ -48,6 +48,14 @@ fn day_header(ui: &Ui, rect: Rect, at: i64, s: &DaySummary) {
 }
 
 impl MatchesTab {
+    pub fn release(&mut self) {
+        self.archive.release();
+        self.rr = Default::default();
+        self.of = 0;
+        self.items = Vec::new();
+        self.list = Default::default();
+    }
+
     fn prepare(&mut self, loaded: &Arc<Loaded>) {
         let of = Arc::as_ptr(loaded) as usize;
         if of == self.of {

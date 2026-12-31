@@ -24,6 +24,10 @@ use std::time::{Duration, Instant};
 pub const APP_ID: &str = "me.gurkankaradag.clutchboard";
 const SIZE: [f32; 2] = [1280.0, 820.0];
 const MIN_SIZE: [f32; 2] = [960.0, 640.0];
+/// This long in the tray and the loaded data is dropped.
+const RELEASE_AFTER: Duration = Duration::from_secs(30);
+/// Time for that to be freed before the memory goes back to Windows.
+const TRIM_AFTER: Duration = Duration::from_secs(3);
 
 /// What a page gets besides its `Ui`.
 pub struct Cx<'a> {
@@ -76,6 +80,8 @@ pub struct App {
     start: Option<StartWindow>,
     /// Only the tray icon is there.
     hidden: bool,
+    /// While hidden: when to act next, and whether the data is already dropped.
+    release: Option<(Instant, bool)>,
     quitting: bool,
     hwnd: Option<isize>,
     scale: f32,
@@ -172,6 +178,49 @@ impl App {
         self.save_geometry();
         self.hidden = true;
         ctx.send_viewport_cmd(ViewportCommand::Visible(false));
+        self.release = Some((Instant::now() + RELEASE_AFTER, false));
+        self.wake_in(ctx, RELEASE_AFTER);
+    }
+
+    /// Runs `logic` again after `delay`, also with the window hidden.
+    fn wake_in(&self, ctx: &egui::Context, delay: Duration) {
+        let ctx = ctx.clone();
+        self.services.runtime.spawn(async move {
+            tokio::time::sleep(delay).await;
+            ctx.request_repaint();
+        });
+    }
+
+    /// In the tray for a while: drops what can be loaded again, then, once, gives the memory
+    /// back to Windows.
+    fn release_hidden(&mut self, ctx: &egui::Context) {
+        let Some((at, dropped)) = self.release else { return };
+        if Instant::now() < at {
+            return;
+        }
+        if dropped {
+            self.release = None;
+            // Panels are windows on screen.
+            if !self.overlays.any_open() {
+                clutchboard_platform::memory::give_back();
+            }
+            return;
+        }
+        self.page.release();
+        self.shell.restore_scroll();
+        self.queries.remove("derived/");
+        self.queries.remove("match/");
+        images::release(ctx);
+        let core = self.services.core.clone();
+        self.services.runtime.spawn(async move {
+            core.archive.release().await;
+            core.lobby.prune();
+        });
+        // One pass of the hidden window: textures are only freed by a pass.
+        ctx.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);
+        ctx.request_repaint();
+        self.release = Some((Instant::now() + TRIM_AFTER, true));
+        self.wake_in(ctx, TRIM_AFTER);
     }
 
     fn show(&mut self, ctx: &egui::Context) {
@@ -181,6 +230,7 @@ impl App {
             return;
         }
         self.hidden = false;
+        self.release = None;
         ctx.send_viewport_cmd(ViewportCommand::Visible(true));
         ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
         ctx.send_viewport_cmd(ViewportCommand::Focus);
@@ -275,6 +325,9 @@ impl eframe::App for App {
             }
         }
         self.native_window(ctx);
+        if self.hidden {
+            self.release_hidden(ctx);
+        }
 
         if self.splash.as_ref().is_some_and(|s| s.finished(&self.services)) {
             self.open_main(ctx);
@@ -446,6 +499,7 @@ pub fn run(services: Services, shot: ShotArg, at_login: bool) -> eframe::Result 
                 splash,
                 start,
                 hidden: false,
+                release: None,
                 quitting: false,
                 hwnd: None,
                 scale: 0.0,

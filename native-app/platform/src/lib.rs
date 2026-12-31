@@ -7,6 +7,7 @@ pub mod dirs;
 pub mod files;
 pub mod hotkeys;
 pub mod instance;
+pub mod memory;
 pub mod migration;
 pub mod overlay;
 pub mod tray;
