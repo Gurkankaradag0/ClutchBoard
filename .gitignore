@@ -1,19 +1,17 @@
 # Logs
 logs
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
 
 node_modules
-dist
-dist-ssr
+
+# Build output
+native-app/target
+release
 *.local
 
 # Editor directories and files
 .idea
+.vscode/
 .DS_Store
 *.suo
 *.ntvs*
@@ -26,15 +24,6 @@ dist-ssr
 .env.*
 !.env.example
 
-release
 files
-
 memory/
-.vscode/
 graphify-out/
-
-setup/ui/main.js
-setup/ui/wordmark.svg
-setup/gen
-setup/target
-native-app/target

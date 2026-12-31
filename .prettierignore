@@ -1,11 +1,7 @@
-dist
 node_modules
-public
 bun.lock
-tools
-src-tauri/target
-src-tauri/gen
+native-app
+release
 memory
 *.md
 !README.md
-release

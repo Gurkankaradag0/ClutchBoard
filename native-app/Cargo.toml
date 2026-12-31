@@ -1,27 +1,69 @@
+[workspace]
+resolver = "3"
+members = ["core", "platform"]
+
 [package]
-name = "clutchboard-native"
-version = "0.6.2"
-edition = "2021"
+name = "clutchboard"
+version = "0.7.0"
+edition = "2024"
 publish = false
 
 [[bin]]
 name = "clutchboard"
 path = "src/main.rs"
 
+[features]
+# Screenshot harness and widget gallery (development only, never in a release).
+shots = []
+
 [dependencies]
-base64 = "0.23.1"
-eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
-flate2 = "1"
-fastframe-ui = { git = "https://github.com/crmne/fastframe", tag = "v0.20.0" }
-image = { version = "0.25", default-features = false, features = ["png"] }
-minisign-verify = "0.2.5"
-reqwest = { version = "0.13.5", features = ["gzip", "json"] }
-semver = "1"
+clutchboard-core = { path = "core" }
+clutchboard-platform = { path = "platform" }
+eframe = { version = "=0.38.0", default-features = false, features = ["accesskit", "glow", "default_fonts", "links"] }
+egui = { version = "=0.38.0", default-features = false }
+egui_extras = { version = "=0.38.0", default-features = false, features = ["svg"] }
+fastframe-fonts = { git = "https://github.com/crmne/fastframe", tag = "v0.21.0" }
+fastframe-log = { git = "https://github.com/crmne/fastframe", tag = "v0.21.0" }
+fastframe-icons = { git = "https://github.com/crmne/fastframe", tag = "v0.21.0" }
+fastframe-shell = { git = "https://github.com/crmne/fastframe", tag = "v0.21.0" }
+fastframe-text = { git = "https://github.com/crmne/fastframe", tag = "v0.21.0" }
+fastframe-ui = { git = "https://github.com/crmne/fastframe", tag = "v0.21.0" }
+log = "0.4"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+reqwest = { version = "0.13", features = ["gzip"] }
+rfd = "0.17"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1.53.2", features = ["sync", "time", "fs", "io-util", "rt-multi-thread"] }
+indexmap = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
 
 [target.'cfg(windows)'.dependencies]
-tray-icon = "0.25.1"
-winreg = "0.55"
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Time", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[patch.crates-io]
+# crmne's egui (apps-0.38) and winit (apps-0.30) forks, as fastframe documents them.
+ecolor = { git = "https://github.com/crmne/egui", rev = "f10a3930533697a5eabac28981bf559acd6e1f4a" }
+eframe = { git = "https://github.com/crmne/egui", rev = "f10a3930533697a5eabac28981bf559acd6e1f4a" }
+egui = { git = "https://github.com/crmne/egui", rev = "f10a3930533697a5eabac28981bf559acd6e1f4a" }
+egui-winit = { git = "https://github.com/crmne/egui", rev = "f10a3930533697a5eabac28981bf559acd6e1f4a" }
+egui_glow = { git = "https://github.com/crmne/egui", rev = "f10a3930533697a5eabac28981bf559acd6e1f4a" }
+egui_extras = { git = "https://github.com/crmne/egui", rev = "f10a3930533697a5eabac28981bf559acd6e1f4a" }
+emath = { git = "https://github.com/crmne/egui", rev = "f10a3930533697a5eabac28981bf559acd6e1f4a" }
+epaint = { git = "https://github.com/crmne/egui", rev = "f10a3930533697a5eabac28981bf559acd6e1f4a" }
+epaint_default_fonts = { git = "https://github.com/crmne/egui", rev = "f10a3930533697a5eabac28981bf559acd6e1f4a" }
+winit = { git = "https://github.com/crmne/winit", rev = "87de1de06e4561e7a77a1f05ab337fbaac4adbb9" }

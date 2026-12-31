@@ -1,0 +1,7 @@
+[env]
+# fastframe-ui reorders right-to-left labels only on the egui fork (see Cargo.toml).
+FASTFRAME_EGUI_BIDI = "1"
+
+[target.x86_64-pc-windows-msvc]
+# Keep the MSVC runtime in the executable so the installer works on a clean machine.
+rustflags = ["-C", "target-feature=+crt-static"]

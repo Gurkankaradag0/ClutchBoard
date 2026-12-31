@@ -1,21 +1,16 @@
-# ClutchBoard Native Migration Target
+# ClutchBoard app
 
-This is an experimental native desktop target built with Rust, egui/eframe, and fastframe-ui. It does not create a Tauri window or use a WebView/Chromium engine.
+A native Windows app: Rust, egui/eframe 0.38 and [fastframe](https://github.com/crmne/fastframe). No WebView.
 
-Run it with:
+| Path | What |
+| --- | --- |
+| `src/` | The UI crate `clutchboard` ([guide](src/README.md)) |
+| `core/` | `clutchboard-core`: Henrik, match archive, local Riot Client, stats, game settings ([README](core/README.md)) |
+| `platform/` | `clutchboard-platform`: single instance, tray, autostart, hotkeys, overlay windows, updater, signing ([README](platform/README.md)) |
+| `installer/` | Per-user NSIS installer |
+| `assets/` | Fonts, translations, icons, installer artwork |
 
-```powershell
-cargo run --manifest-path native-app/Cargo.toml
-```
+Commands are run from the repository root (see the root README). Use `bun run dev`, `bun run test` and
+`bun run format`. Keep Cargo's working directory inside the repository so `.cargo/config.toml` applies.
 
-The Tauri icon set and branded NSIS header/sidebar images are copied into `native-app/assets`. The native main window, overlay windows, and tray use the existing ClutchBoard PNG icons; the NSIS installer and uninstaller use the existing ICO and installer artwork. The release pipeline builds the Tauri localStorage exporter and one native NSIS package, then signs that native package under the two filenames expected by old Tauri and native updaters. Both manifest signatures are verified against the package bytes and feed version before release. This confirms local signatures; publishing and installing an update are separate steps.
-
-Search performs a HenrikDev account lookup using the existing Rust client in `src-tauri/src/henrik.rs`. It reads the existing API key from `%APPDATA%\ClutchBoard\settings.json` and uses `%LOCALAPPDATA%\ClutchBoard\Cache\henrik` for its Henrik cache. Recent searches and favorites are imported from the versioned WebView export and saved in `native-recent.json`. The Profile view shows rank, peak rank, selected-mode stats, and a compact RR chart. Matches reads one page of up to ten match files from `%APPDATA%\ClutchBoard\archive`; moving through the list replaces the current page in memory. Selecting a row opens its scoreboard and round events while keeping that one match in memory. Match mode is saved once globally in `native-preferences.json` and defaults to Competitive only when no valid mode has been saved. Settings supports API key save, cache clear, language, and signed update checks.
-
-The Profile view now includes all agent/map rows found in the 200-match stored-summary sample, a top-six weapon kill summary, selectable season metrics, and a Players view with teammate summaries and compact shared-match details. The profile also shows up to five recent rows from the current disk-backed match page; it does not fetch a separate history collection for that preview. Teammate scans read one archive file at a time and retain scalar summaries plus selected-player match rows. Native My Account and Live Match call the existing Riot local bridge on worker threads. Live player ranks are fetched sequentially in the background using the existing Henrik cache/rate gate. Friends supports presence and direct-message read/send, retaining one selected conversation and at most 100 messages in transient memory. The Panels section can open independent always-on-top My Account, Live Match, and Friends/DM windows; Ctrl+Shift+F7/F8/F9 toggle them. Right-click a friend to open a Career panel with account, rank, and ten recent match summaries. Click-through is available from Panels and Ctrl+Shift+F10; it is stored in native overlay preferences. Closing a panel drops that panel's transient state. Incognito opponent names stay hidden until the user explicitly requests a reveal. Native views show IDs for most skin/title/card/spray assets rather than Valorant API artwork; inferred party information is still missing. Windows startup registration, start-minimized, tray show/quit, and close-to-tray are implemented. Game Settings supports confirmed local video edits with stopped-game checks and original-file backups. Signed-in cloud settings support JSON editing, backups, named presets, crosshair share-code import/export, primary/ADS/sniper visual controls with live preview, and structured keybind slot plus agent profile creation/removal. Changes remain drafts until the explicit cloud-write confirmation. Native profile pages load older Henrik pages as scrolling approaches the archive end; fetched matches are slimmed and written to the existing disk archive before the display page is read. The current Tauri/React app remains the shipping app until the transition is published and a real handoff is verified. The manifest keeps `windows-x86_64` for existing Tauri clients and `windows-x86_64-native` for native clients, but both entries point to the same signed native installer during cutover. The native installer embeds a one-shot Tauri compatibility exporter: when WebView2 localStorage exists and no JSON snapshot exists, it starts the matching Tauri app invisibly, exports allowlisted preferences, and aborts before replacing the installed executable if export fails. Native import writes a completion marker and retains the exported JSON and old WebView2 directory. Real install/update handoff is not verified yet.
-
-## Match history migration requirements
-
-- Keep one global match mode preference across profiles. Use Competitive only until the user has made a choice; after that, persist the selected mode and apply it everywhere.
-- Read match history from the disk archive. Keep only the current page and visible viewport in transient memory, and discard that transient page state when navigating away.
-- Fetch the next page automatically as scrolling approaches the end of the currently loaded matches; there will be no “More” button.
+Never run a development copy against real data: set `CLUTCHBOARD_HOME` to a scratch folder.

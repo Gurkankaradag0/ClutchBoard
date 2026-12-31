@@ -14,7 +14,7 @@
 [![Release](https://img.shields.io/github/v/release/Gurkankaradag0/ClutchBoard?style=flat-square)](https://github.com/Gurkankaradag0/ClutchBoard/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Gurkankaradag0/ClutchBoard/total?style=flat-square)](https://github.com/Gurkankaradag0/ClutchBoard/releases)
 ![Platform](https://img.shields.io/badge/platform-Windows-0b7cd6?style=flat-square)
-![Tauri](https://img.shields.io/badge/Tauri-v2-24c8db?style=flat-square)
+![Rust](https://img.shields.io/badge/Rust-egui-b7410e?style=flat-square)
 
 https://github.com/user-attachments/assets/d259fb73-8e28-433f-ae3d-b3fa6c15df0d
 
@@ -46,11 +46,11 @@ ClutchBoard, [tracker.gg](https://tracker.gg/valorant) tarzında bir Valorant is
 
 ### Kurulum
 
-1. **[ClutchBoard-Setup.exe](https://github.com/Gurkankaradag0/ClutchBoard/releases/latest/download/ClutchBoard-Setup.exe)** dosyasını indir ve çalıştır. Kurulum tek tıkla yapılır, bitince uygulama açılır.
+1. **[ClutchBoard-Setup.exe](https://github.com/Gurkankaradag0/ClutchBoard/releases/latest/download/ClutchBoard-Setup.exe)** dosyasını indir ve çalıştır. Kısa bir kurulum sihirbazı açılır; yönetici izni istemez.
 2. Bir **HenrikDev API anahtarı** al (ücretsiz): [HenrikDev panelini](https://api.henrikdev.xyz/dashboard/) aç, soldaki **API Keys** bölümünden **Generate New Key** formunu doldur.
 3. Uygulamada **Ayarlar → HenrikDev API anahtarı** alanına yapıştırıp kaydet.
 
-Uygulama her açılışta önce güncellemeleri kontrol eder, varsa kurup öyle açılır; **Ayarlar → Güncelleme** üzerinden elle de bakabilirsin. Windows açılınca simge durumunda başlar; **Ayarlar → Başlangıç**'tan kapatılabilir.
+Uygulama her açılışta önce güncellemeleri kontrol eder, varsa kurup öyle açılır; **Ayarlar → Güncelleme** üzerinden elle de bakabilirsin. Windows açılınca arka planda (sistem tepsisinde) başlar; **Ayarlar → Başlangıç**'tan kapatılabilir.
 
 ### Gizlilik
 
@@ -59,23 +59,26 @@ Uygulama her açılışta önce güncellemeleri kontrol eder, varsa kurup öyle 
 
 ### Yerel Riot Client özellikleri hakkında
 
-"Hesabım" ve "Canlı Maç", Riot Client'ın bilgisayarındaki yerel arayüzünü **yalnızca okur** (Riot Client'ın kendi kullandığı uçlar). İki istisna vardır: **Oyun Ayarları** yalnız Riot Client'a giriş yapılı hesabın kendi ayarlarını, oyunun ayar menüsünün kullandığı servise yazar ve her değişiklikten önce yedek alır (diğer hesapların görüntü ayarları kendi yerel dosyalarına yazılır); **mesaj pencereleri** yalnız senin yazdığın mesajı, yalnız arkadaş listendeki kişiye, Riot Client'ın kendi sohbet bağlantısından gönderir. Oyun içi paneller oyunun üstünde duran ayrı pencerelerdir: oyuna hiçbir şey enjekte edilmez, oyunun belleğine dokunulmaz, oyun içi hiçbir şey otomatikleştirilmez (ajan seçme/kilitleme, otomatik mesaj yok). Gizli isimli oyuncuların adı yalnızca sen istersen, tek tek sorgulanır. Bu özellikleri kullanmak senin sorumluluğundadır.
+"Hesabım" ve "Canlı Maç", Riot Client'ın bilgisayarındaki yerel arayüzünü **yalnızca okur** (Riot Client'ın kendi kullandığı uçlar). İki istisna vardır: **Oyun Ayarları** yalnız Riot Client'a giriş yapılı hesabın kendi ayarlarını, oyunun ayar menüsünün kullandığı servise yazar ve her değişiklikten önce yedek alır (diğer hesapların görüntü ayarları kendi yerel dosyalarına yazılır); **mesaj pencereleri** yalnız senin yazdığın mesajı, yalnız arkadaş listendeki kişiye, Riot Client'ın kendi sohbet bağlantısından gönderir. Oyun içi paneller oyunun üstünde duran ayrı pencerelerdir: oyuna hiçbir şey enjekte edilmez, oyunun belleğine dokunulmaz, oyun içi hiçbir şey otomatikleştirilmez (ajan seçme/kilitleme, otomatik mesaj yok). Canlı Maç açıkken gizli isimler ve aynı partide olanlar, lobideki oyuncuların son maçlarından kendiliğinden bulunmaya çalışılır. Bu özellikleri kullanmak senin sorumluluğundadır.
 
 ### Kaynaktan derleme
 
-Gereksinimler: [Bun](https://bun.sh), [Rust](https://rustup.rs) (stable), Windows'ta WebView2 (Windows 10/11'de hazır gelir).
+Gereksinimler: [Rust](https://rustup.rs) (stable, MSVC araç zinciri) ve [Bun](https://bun.sh) (yalnız script'ler için). Installer üretmek için ayrıca [NSIS](https://nsis.sourceforge.io).
 
 ```bash
 bun install
-echo HDEV_API_KEY=anahtarın > .env      # yalnız geliştirme sürümünde okunur, release'e gömülmez
-bun run tauri dev                        # geliştirme
-bun run typecheck                        # tip kontrolü
-bun run format                           # Tailwind sınıf düzeltmesi + Prettier
+bun run dev                              # geliştirme sürümünü çalıştır
+bun run test                             # testler
+bun run typecheck                        # tools/ tip kontrolü
+bun run format                           # cargo fmt + Prettier
+bun run build                            # release exe
 ```
 
-Yayın akışı (bakımcılar için): `bun run set-version patch` → `bun run release -- "sürüm notu"` → `release/` içindeki üç dosyayı (`ClutchBoard-Setup.exe`, NSIS installer, `latest.json`) yeni bir GitHub Release'e ekle.
+API anahtarını uygulamada **Ayarlar**'dan gir; geliştirme sürümü `HDEV_API_KEY` ortam değişkenini de okur. Denemelerde gerçek verine dokunmamak için `CLUTCHBOARD_HOME` değişkenini boş bir klasöre yönlendir.
 
-**Teknolojiler:** Tauri v2 (Rust) · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui · TanStack Query · Zustand · i18next. Veri: [HenrikDev API](https://docs.henrikdev.xyz), görseller: [valorant-api.com](https://valorant-api.com).
+Yayın akışı (bakımcılar için): `bun run set-version patch` → `bun run release -- "sürüm notu"` → `release/` içindeki üç dosyayı (`ClutchBoard-Setup.exe`, `ClutchBoard_<sürüm>_x64-setup.exe`, `latest.json`) yeni bir GitHub Release'e ekle.
+
+**Teknolojiler:** Rust · egui / eframe · [fastframe](https://github.com/crmne/fastframe) · tokio · reqwest · NSIS. Veri: [HenrikDev API](https://docs.henrikdev.xyz), görseller: [valorant-api.com](https://valorant-api.com).
 
 **Lisans:** [MIT](LICENSE)
 
@@ -107,11 +110,11 @@ ClutchBoard is a [tracker.gg](https://tracker.gg/valorant)-style Valorant stats 
 
 ### Install
 
-1. Download **[ClutchBoard-Setup.exe](https://github.com/Gurkankaradag0/ClutchBoard/releases/latest/download/ClutchBoard-Setup.exe)** and run it. Setup is one click and opens the app when done.
+1. Download **[ClutchBoard-Setup.exe](https://github.com/Gurkankaradag0/ClutchBoard/releases/latest/download/ClutchBoard-Setup.exe)** and run it. A short setup wizard opens; no administrator rights are needed.
 2. Get a free **HenrikDev API key**: open the [HenrikDev dashboard](https://api.henrikdev.xyz/dashboard/), go to **API Keys** in the sidebar and fill in **Generate New Key**.
 3. Paste it into **Settings → HenrikDev API key** and save.
 
-The app checks for updates every time it starts and installs them before opening; you can also check in **Settings → Update**. It starts minimized with Windows; turn that off in **Settings → Startup**.
+The app checks for updates every time it starts and installs them before opening; you can also check in **Settings → Updates**. It starts in the background (system tray) with Windows; turn that off in **Settings → Startup**.
 
 ### Privacy
 
@@ -120,23 +123,26 @@ The app checks for updates every time it starts and installs them before opening
 
 ### About the local Riot Client features
 
-"My Account" and "Live Match" **only read** the Riot Client's local interface on your machine (the same endpoints the Riot Client itself uses). There are two exceptions: **Game Settings** writes only the signed-in account's own settings, to the same service the in-game settings menu uses, and takes a backup before every change (other accounts' video settings go to their own local files); **chat windows** send only what you type, only to people on your friends list, through the Riot Client's own chat connection. In-game panels are separate windows drawn over the game: nothing is injected into it, its memory is never touched and nothing in game is automated (no agent select/lock, no automated messages). Hidden players' names are only looked up when you ask, one at a time. Use these features at your own discretion.
+"My Account" and "Live Match" **only read** the Riot Client's local interface on your machine (the same endpoints the Riot Client itself uses). There are two exceptions: **Game Settings** writes only the signed-in account's own settings, to the same service the in-game settings menu uses, and takes a backup before every change (other accounts' video settings go to their own local files); **chat windows** send only what you type, only to people on your friends list, through the Riot Client's own chat connection. In-game panels are separate windows drawn over the game: nothing is injected into it, its memory is never touched and nothing in game is automated (no agent select/lock, no automated messages). While Live Match is open, hidden names and premades are looked up automatically from the recent matches of the players in the lobby. Use these features at your own discretion.
 
 ### Build from source
 
-Requirements: [Bun](https://bun.sh), [Rust](https://rustup.rs) (stable), WebView2 on Windows (preinstalled on Windows 10/11).
+Requirements: [Rust](https://rustup.rs) (stable, MSVC toolchain) and [Bun](https://bun.sh) (scripts only). Building the installer also needs [NSIS](https://nsis.sourceforge.io).
 
 ```bash
 bun install
-echo HDEV_API_KEY=your_key > .env       # read by dev builds only, never embedded in releases
-bun run tauri dev                        # development
-bun run typecheck                        # type check
-bun run format                           # Tailwind class fixes + Prettier
+bun run dev                              # run a development build
+bun run test                             # tests
+bun run typecheck                        # type check of tools/
+bun run format                           # cargo fmt + Prettier
+bun run build                            # release exe
 ```
 
-Release flow (maintainers): `bun run set-version patch` → `bun run release -- "notes"` → attach the three files in `release/` (`ClutchBoard-Setup.exe`, the NSIS installer, `latest.json`) to a new GitHub Release.
+Enter the API key in the app under **Settings**; development builds also read the `HDEV_API_KEY` environment variable. Point `CLUTCHBOARD_HOME` at an empty folder so experiments don't touch your real data.
 
-**Stack:** Tauri v2 (Rust) · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui · TanStack Query · Zustand · i18next. Data: [HenrikDev API](https://docs.henrikdev.xyz), assets: [valorant-api.com](https://valorant-api.com).
+Release flow (maintainers): `bun run set-version patch` → `bun run release -- "notes"` → attach the three files in `release/` (`ClutchBoard-Setup.exe`, `ClutchBoard_<version>_x64-setup.exe`, `latest.json`) to a new GitHub Release.
+
+**Stack:** Rust · egui / eframe · [fastframe](https://github.com/crmne/fastframe) · tokio · reqwest · NSIS. Data: [HenrikDev API](https://docs.henrikdev.xyz), assets: [valorant-api.com](https://valorant-api.com).
 
 **License:** [MIT](LICENSE)
 

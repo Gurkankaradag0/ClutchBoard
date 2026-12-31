@@ -1,0 +1,23 @@
+[package]
+name = "clutchboard-core"
+version = "0.7.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+base64 = "0.23.1"
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+flate2 = "1"
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+indexmap = { version = "2", features = ["serde"] }
+log = "0.4"
+rayon = "1"
+regex = "1"
+reqwest = { version = "0.13.5", features = ["gzip", "json"] }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+tokio = { version = "1.53.2", features = ["sync", "time", "rt", "macros"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tokio = { version = "1.53.2", features = ["rt-multi-thread", "macros"] }

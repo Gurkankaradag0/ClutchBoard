@@ -1,0 +1,1621 @@
+{
+ "status": {
+  "puuid": "00000000-0000-4000-8000-000000000000",
+  "region": "eu",
+  "shard": "eu"
+ },
+ "loadout": {
+  "puuid": "00000000-0000-4000-8000-000000000000",
+  "region": "eu",
+  "name": {
+   "gameName": "Deneme Oyuncu",
+   "tagLine": "TEST"
+  },
+  "loadout": {
+   "Identity": {
+    "Subject": "00000000-0000-4000-8000-000000000000",
+    "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+    "PlayerTitleID": null,
+    "AccountLevel": 40,
+    "Incognito": false,
+    "HideAccountLevel": false
+   },
+   "Guns": [
+    {
+     "ID": "9c82e19d-4575-0200-1a81-3eacf00cf872"
+    },
+    {
+     "ID": "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a"
+    },
+    {
+     "ID": "a03b24d3-4319-996d-0f8c-94bbfba1dfc7"
+    },
+    {
+     "ID": "e336c6b8-418d-9340-d77f-7a9e4cfe0702"
+    },
+    {
+     "ID": "29a0cfab-485b-f5d5-779a-b59f85e204a8"
+    },
+    {
+     "ID": "2f59173c-4bed-b6c3-2191-dea9b58be9c7"
+    }
+   ],
+   "Sprays": [
+    {
+     "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+    },
+    {
+     "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+    },
+    {
+     "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+    },
+    {
+     "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+    }
+   ]
+  }
+ },
+ "pregame": {
+  "phase": "pregame",
+  "puuid": "00000000-0000-4000-8000-000000000000",
+  "target": "00000000-0000-4000-8000-000000000000",
+  "region": "eu",
+  "match": {
+   "MapID": "/Game/Maps/Ascent/Ascent",
+   "QueueID": "competitive",
+   "AllyTeam": {
+    "TeamID": "Blue",
+    "Players": [
+     {
+      "Subject": "00000000-0000-4000-8000-000000000000",
+      "TeamID": "Blue",
+      "CharacterID": "add6443a-41bd-e414-f6ad-e58d267f4e95",
+      "PlayerIdentity": {
+       "Subject": "00000000-0000-4000-8000-000000000000",
+       "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+       "PlayerTitleID": null,
+       "AccountLevel": 40,
+       "Incognito": false,
+       "HideAccountLevel": false
+      }
+     },
+     {
+      "Subject": "00000000-0000-4000-8000-000000000001",
+      "TeamID": "Blue",
+      "CharacterID": "569fdd95-4d10-43ab-ca70-79becc718b46",
+      "PlayerIdentity": {
+       "Subject": "00000000-0000-4000-8000-000000000001",
+       "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+       "PlayerTitleID": null,
+       "AccountLevel": 53,
+       "Incognito": false,
+       "HideAccountLevel": false
+      }
+     },
+     {
+      "Subject": "00000000-0000-4000-8000-000000000002",
+      "TeamID": "Blue",
+      "CharacterID": "320b2a48-4d9b-a075-30f1-1f93a9b638fa",
+      "PlayerIdentity": {
+       "Subject": "00000000-0000-4000-8000-000000000002",
+       "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+       "PlayerTitleID": null,
+       "AccountLevel": 66,
+       "Incognito": false,
+       "HideAccountLevel": false
+      }
+     },
+     {
+      "Subject": "00000000-0000-4000-8000-000000000003",
+      "TeamID": "Blue",
+      "CharacterID": "eb93336a-449b-9c1b-0a54-a891f7921d69",
+      "PlayerIdentity": {
+       "Subject": "00000000-0000-4000-8000-000000000003",
+       "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+       "PlayerTitleID": null,
+       "AccountLevel": 79,
+       "Incognito": true,
+       "HideAccountLevel": false
+      }
+     },
+     {
+      "Subject": "00000000-0000-4000-8000-000000000004",
+      "TeamID": "Blue",
+      "CharacterID": "8e253930-4c05-31dd-1b6c-968525494517",
+      "PlayerIdentity": {
+       "Subject": "00000000-0000-4000-8000-000000000004",
+       "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+       "PlayerTitleID": null,
+       "AccountLevel": 92,
+       "Incognito": false,
+       "HideAccountLevel": true
+      }
+     }
+    ]
+   }
+  },
+  "loadouts": {
+   "Loadouts": [
+    {
+     "Subject": "00000000-0000-4000-8000-000000000000",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000001",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000002",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000003",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000004",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000005",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000006",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000007",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000008",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000009",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "names": [
+   {
+    "Subject": "00000000-0000-4000-8000-000000000000",
+    "GameName": "Deneme Oyuncu",
+    "TagLine": "TEST"
+   },
+   {
+    "Subject": "00000000-0000-4000-8000-000000000001",
+    "GameName": "Mavi Kartal",
+    "TagLine": "TR1"
+   },
+   {
+    "Subject": "00000000-0000-4000-8000-000000000002",
+    "GameName": "i love jett",
+    "TagLine": "ilk"
+   },
+   {
+    "Subject": "00000000-0000-4000-8000-000000000004",
+    "GameName": "Bulut",
+    "TagLine": "BLT"
+   },
+   {
+    "Subject": "00000000-0000-4000-8000-000000000005",
+    "GameName": "Poyraz",
+    "TagLine": "555"
+   },
+   {
+    "Subject": "00000000-0000-4000-8000-000000000008",
+    "GameName": "Fırtına",
+    "TagLine": "FRT"
+   },
+   {
+    "Subject": "00000000-0000-4000-8000-000000000009",
+    "GameName": "Sisli",
+    "TagLine": "SIS"
+   }
+  ],
+  "parties": {
+   "00000000-0000-4000-8000-000000000000": "a",
+   "00000000-0000-4000-8000-000000000001": "a"
+  }
+ },
+ "ingame": {
+  "phase": "ingame",
+  "puuid": "00000000-0000-4000-8000-000000000000",
+  "target": "00000000-0000-4000-8000-000000000000",
+  "region": "eu",
+  "match": {
+   "MapID": "/Game/Maps/Ascent/Ascent",
+   "QueueID": "competitive",
+   "Players": [
+    {
+     "Subject": "00000000-0000-4000-8000-000000000000",
+     "TeamID": "Blue",
+     "CharacterID": "add6443a-41bd-e414-f6ad-e58d267f4e95",
+     "PlayerIdentity": {
+      "Subject": "00000000-0000-4000-8000-000000000000",
+      "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+      "PlayerTitleID": null,
+      "AccountLevel": 40,
+      "Incognito": false,
+      "HideAccountLevel": false
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000001",
+     "TeamID": "Blue",
+     "CharacterID": "569fdd95-4d10-43ab-ca70-79becc718b46",
+     "PlayerIdentity": {
+      "Subject": "00000000-0000-4000-8000-000000000001",
+      "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+      "PlayerTitleID": null,
+      "AccountLevel": 53,
+      "Incognito": false,
+      "HideAccountLevel": false
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000002",
+     "TeamID": "Blue",
+     "CharacterID": "320b2a48-4d9b-a075-30f1-1f93a9b638fa",
+     "PlayerIdentity": {
+      "Subject": "00000000-0000-4000-8000-000000000002",
+      "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+      "PlayerTitleID": null,
+      "AccountLevel": 66,
+      "Incognito": false,
+      "HideAccountLevel": false
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000003",
+     "TeamID": "Blue",
+     "CharacterID": "eb93336a-449b-9c1b-0a54-a891f7921d69",
+     "PlayerIdentity": {
+      "Subject": "00000000-0000-4000-8000-000000000003",
+      "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+      "PlayerTitleID": null,
+      "AccountLevel": 79,
+      "Incognito": true,
+      "HideAccountLevel": false
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000004",
+     "TeamID": "Blue",
+     "CharacterID": "8e253930-4c05-31dd-1b6c-968525494517",
+     "PlayerIdentity": {
+      "Subject": "00000000-0000-4000-8000-000000000004",
+      "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+      "PlayerTitleID": null,
+      "AccountLevel": 92,
+      "Incognito": false,
+      "HideAccountLevel": true
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000005",
+     "TeamID": "Red",
+     "CharacterID": "a3bfb853-43b2-7238-a4f1-ad90e9e46bcc",
+     "PlayerIdentity": {
+      "Subject": "00000000-0000-4000-8000-000000000005",
+      "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+      "PlayerTitleID": null,
+      "AccountLevel": 105,
+      "Incognito": false,
+      "HideAccountLevel": false
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000006",
+     "TeamID": "Red",
+     "CharacterID": "9f0d8ba9-4140-b941-57d3-a7ad57c6b417",
+     "PlayerIdentity": {
+      "Subject": "00000000-0000-4000-8000-000000000006",
+      "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+      "PlayerTitleID": null,
+      "AccountLevel": 118,
+      "Incognito": true,
+      "HideAccountLevel": false
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000007",
+     "TeamID": "Red",
+     "CharacterID": "117ed9e3-49f3-6512-3ccf-0cada7e3823b",
+     "PlayerIdentity": {
+      "Subject": "00000000-0000-4000-8000-000000000007",
+      "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+      "PlayerTitleID": null,
+      "AccountLevel": 131,
+      "Incognito": true,
+      "HideAccountLevel": false
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000008",
+     "TeamID": "Red",
+     "CharacterID": "f94c3b30-42be-e959-889c-5aa313dba261",
+     "PlayerIdentity": {
+      "Subject": "00000000-0000-4000-8000-000000000008",
+      "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+      "PlayerTitleID": null,
+      "AccountLevel": 144,
+      "Incognito": false,
+      "HideAccountLevel": false
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000009",
+     "TeamID": "Red",
+     "CharacterID": "1e58de9c-4950-5125-93e9-a0aee9f98746",
+     "PlayerIdentity": {
+      "Subject": "00000000-0000-4000-8000-000000000009",
+      "PlayerCardID": "d32e58b1-4191-7315-ad4a-9da58b3f23dd",
+      "PlayerTitleID": null,
+      "AccountLevel": 157,
+      "Incognito": false,
+      "HideAccountLevel": false
+     }
+    }
+   ]
+  },
+  "loadouts": {
+   "Loadouts": [
+    {
+     "Subject": "00000000-0000-4000-8000-000000000000",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000001",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000002",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000003",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000004",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000005",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000006",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000007",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000008",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    },
+    {
+     "Subject": "00000000-0000-4000-8000-000000000009",
+     "Items": {
+      "9c82e19d-4575-0200-1a81-3eacf00cf872": {
+       "Sockets": {}
+      },
+      "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a": {
+       "Sockets": {}
+      },
+      "a03b24d3-4319-996d-0f8c-94bbfba1dfc7": {
+       "Sockets": {}
+      },
+      "e336c6b8-418d-9340-d77f-7a9e4cfe0702": {
+       "Sockets": {}
+      },
+      "29a0cfab-485b-f5d5-779a-b59f85e204a8": {
+       "Sockets": {}
+      },
+      "2f59173c-4bed-b6c3-2191-dea9b58be9c7": {
+       "Sockets": {}
+      }
+     },
+     "Sprays": {
+      "SpraySelections": [
+       {
+        "SprayID": "7e2ba2e8-4597-060a-b41e-81acedca414e"
+       },
+       {
+        "SprayID": "fe86a4c5-4e92-324b-4c0d-a7a837d0d548"
+       },
+       {
+        "SprayID": "7e85d0ab-4cc5-d869-5485-798aae7e8656"
+       },
+       {
+        "SprayID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "names": [
+   {
+    "Subject": "00000000-0000-4000-8000-000000000000",
+    "GameName": "Deneme Oyuncu",
+    "TagLine": "TEST"
+   },
+   {
+    "Subject": "00000000-0000-4000-8000-000000000001",
+    "GameName": "Mavi Kartal",
+    "TagLine": "TR1"
+   },
+   {
+    "Subject": "00000000-0000-4000-8000-000000000002",
+    "GameName": "i love jett",
+    "TagLine": "ilk"
+   },
+   {
+    "Subject": "00000000-0000-4000-8000-000000000004",
+    "GameName": "Bulut",
+    "TagLine": "BLT"
+   },
+   {
+    "Subject": "00000000-0000-4000-8000-000000000005",
+    "GameName": "Poyraz",
+    "TagLine": "555"
+   },
+   {
+    "Subject": "00000000-0000-4000-8000-000000000008",
+    "GameName": "Fırtına",
+    "TagLine": "FRT"
+   },
+   {
+    "Subject": "00000000-0000-4000-8000-000000000009",
+    "GameName": "Sisli",
+    "TagLine": "SIS"
+   }
+  ],
+  "parties": {
+   "00000000-0000-4000-8000-000000000000": "a",
+   "00000000-0000-4000-8000-000000000001": "a"
+  }
+ },
+ "friends": {
+  "me": "00000000-0000-4000-8000-000000000000",
+  "friends": [
+   {
+    "puuid": "00000000-0000-4000-8000-000000000100",
+    "pid": "pid0@test",
+    "gameName": "Mavi Kartal",
+    "gameTag": "TR1",
+    "note": "",
+    "state": "chat",
+    "product": "valorant",
+    "activity": "lobby",
+    "party": [
+     2,
+     5
+    ],
+    "queue": "competitive"
+   },
+   {
+    "puuid": "00000000-0000-4000-8000-000000000101",
+    "pid": "pid1@test",
+    "gameName": "i love jett",
+    "gameTag": "ilk",
+    "note": "",
+    "state": "dnd",
+    "product": "valorant",
+    "activity": "game",
+    "party": [
+     3,
+     5
+    ],
+    "queue": "unrated"
+   },
+   {
+    "puuid": "00000000-0000-4000-8000-000000000102",
+    "pid": "pid2@test",
+    "gameName": "Kuzey",
+    "gameTag": "0001",
+    "note": "",
+    "state": "away",
+    "product": "valorant",
+    "activity": null,
+    "party": null,
+    "queue": null
+   },
+   {
+    "puuid": "00000000-0000-4000-8000-000000000103",
+    "pid": "pid3@test",
+    "gameName": "Bulut",
+    "gameTag": "BLT",
+    "note": "",
+    "state": "dnd",
+    "product": "league_of_legends",
+    "activity": "game",
+    "party": null,
+    "queue": "lol:420"
+   },
+   {
+    "puuid": "00000000-0000-4000-8000-000000000104",
+    "pid": "pid4@test",
+    "gameName": "Poyraz",
+    "gameTag": "555",
+    "note": "",
+    "state": "chat",
+    "product": "tft",
+    "activity": "queue",
+    "party": null,
+    "queue": "lol:1100"
+   },
+   {
+    "puuid": "00000000-0000-4000-8000-000000000105",
+    "pid": "pid5@test",
+    "gameName": "Gece Nöbeti",
+    "gameTag": "GECE",
+    "note": "",
+    "state": "chat",
+    "product": "riot_client",
+    "activity": null,
+    "party": null,
+    "queue": null
+   },
+   {
+    "puuid": "00000000-0000-4000-8000-000000000106",
+    "pid": "pid6@test",
+    "gameName": "Zeytin",
+    "gameTag": "ZYT",
+    "note": "",
+    "state": "away",
+    "product": "mobile",
+    "activity": null,
+    "party": null,
+    "queue": null
+   },
+   {
+    "puuid": "00000000-0000-4000-8000-000000000107",
+    "pid": "pid7@test",
+    "gameName": "Fırtına",
+    "gameTag": "FRT",
+    "note": "",
+    "state": null,
+    "product": null,
+    "activity": null,
+    "party": null,
+    "queue": null
+   },
+   {
+    "puuid": "00000000-0000-4000-8000-000000000108",
+    "pid": "pid8@test",
+    "gameName": "Sisli",
+    "gameTag": "SIS",
+    "note": "",
+    "state": null,
+    "product": null,
+    "activity": null,
+    "party": null,
+    "queue": null
+   }
+  ]
+ },
+ "messages": [
+  {
+   "id": "m1",
+   "cid": "pid0@test",
+   "puuid": "00000000-0000-4000-8000-000000000100",
+   "body": "selam, maç var mı?",
+   "time": "1798690000000",
+   "type": "chat"
+  },
+  {
+   "id": "m2",
+   "cid": "pid0@test",
+   "puuid": "00000000-0000-4000-8000-000000000000",
+   "body": "5 dk sonra girerim",
+   "time": "1798690060000",
+   "type": "chat"
+  },
+  {
+   "id": "m3",
+   "cid": "pid0@test",
+   "puuid": "00000000-0000-4000-8000-000000000100",
+   "body": "tamam, lobide bekliyorum. Uzun bir mesaj da burada satır kaydırmayı denemek için duruyor.",
+   "time": "1798690120000",
+   "type": "chat"
+  },
+  {
+   "id": "m4",
+   "cid": "pid1@test",
+   "puuid": "00000000-0000-4000-8000-000000000101",
+   "body": "gg",
+   "time": "1798690000000",
+   "type": "chat"
+  }
+ ],
+ "account": {
+  "puuid": "00000000-0000-4000-8000-000000000001",
+  "region": "eu",
+  "account_level": 214,
+  "name": "Mavi Kartal",
+  "tag": "TR1",
+  "card": "d32e58b1-4191-7315-ad4a-9da58b3f23dd"
+ },
+ "matches": [
+  {
+   "metadata": {
+    "match_id": "00000000-0000-4000-8000-000000000901",
+    "map": {
+     "id": "m",
+     "name": "Ascent"
+    },
+    "queue": {
+     "id": "competitive",
+     "name": "Competitive",
+     "mode_type": "Standard"
+    },
+    "started_at": "2026-12-31T01:53:20Z"
+   },
+   "players": [
+    {
+     "puuid": "00000000-0000-4000-8000-000000000001",
+     "name": "Mavi Kartal",
+     "tag": "TR1",
+     "team_id": "Blue",
+     "agent": {
+      "id": "569fdd95-4d10-43ab-ca70-79becc718b46",
+      "name": "Agent"
+     },
+     "stats": {
+      "kills": 13,
+      "deaths": 10,
+      "assists": 4,
+      "score": 4000
+     }
+    },
+    {
+     "puuid": "00000000-0000-4000-8000-000000000005",
+     "team_id": "Red",
+     "agent": {
+      "id": "a3bfb853-43b2-7238-a4f1-ad90e9e46bcc",
+      "name": "Agent"
+     }
+    }
+   ],
+   "teams": [
+    {
+     "team_id": "Blue",
+     "won": true,
+     "rounds": {
+      "won": 13,
+      "lost": 7
+     }
+    },
+    {
+     "team_id": "Red",
+     "won": false,
+     "rounds": {
+      "won": 7,
+      "lost": 13
+     }
+    }
+   ]
+  },
+  {
+   "metadata": {
+    "match_id": "00000000-0000-4000-8000-000000000902",
+    "map": {
+     "id": "m",
+     "name": "Bind"
+    },
+    "queue": {
+     "id": "competitive",
+     "name": "Competitive",
+     "mode_type": "Standard"
+    },
+    "started_at": "2026-12-30T20:53:20Z"
+   },
+   "players": [
+    {
+     "puuid": "00000000-0000-4000-8000-000000000001",
+     "name": "Mavi Kartal",
+     "tag": "TR1",
+     "team_id": "Blue",
+     "agent": {
+      "id": "320b2a48-4d9b-a075-30f1-1f93a9b638fa",
+      "name": "Agent"
+     },
+     "stats": {
+      "kills": 14,
+      "deaths": 11,
+      "assists": 4,
+      "score": 4000
+     }
+    },
+    {
+     "puuid": "00000000-0000-4000-8000-000000000005",
+     "team_id": "Red",
+     "agent": {
+      "id": "a3bfb853-43b2-7238-a4f1-ad90e9e46bcc",
+      "name": "Agent"
+     }
+    }
+   ],
+   "teams": [
+    {
+     "team_id": "Blue",
+     "won": false,
+     "rounds": {
+      "won": 9,
+      "lost": 13
+     }
+    },
+    {
+     "team_id": "Red",
+     "won": true,
+     "rounds": {
+      "won": 13,
+      "lost": 9
+     }
+    }
+   ]
+  },
+  {
+   "metadata": {
+    "match_id": "00000000-0000-4000-8000-000000000903",
+    "map": {
+     "id": "m",
+     "name": "Haven"
+    },
+    "queue": {
+     "id": "unrated",
+     "name": "Unrated",
+     "mode_type": "Standard"
+    },
+    "started_at": "2026-12-30T15:53:20Z"
+   },
+   "players": [
+    {
+     "puuid": "00000000-0000-4000-8000-000000000001",
+     "name": "Mavi Kartal",
+     "tag": "TR1",
+     "team_id": "Blue",
+     "agent": {
+      "id": "eb93336a-449b-9c1b-0a54-a891f7921d69",
+      "name": "Agent"
+     },
+     "stats": {
+      "kills": 15,
+      "deaths": 9,
+      "assists": 4,
+      "score": 4000
+     }
+    },
+    {
+     "puuid": "00000000-0000-4000-8000-000000000005",
+     "team_id": "Red",
+     "agent": {
+      "id": "a3bfb853-43b2-7238-a4f1-ad90e9e46bcc",
+      "name": "Agent"
+     }
+    }
+   ],
+   "teams": [
+    {
+     "team_id": "Blue",
+     "won": true,
+     "rounds": {
+      "won": 13,
+      "lost": 7
+     }
+    },
+    {
+     "team_id": "Red",
+     "won": false,
+     "rounds": {
+      "won": 7,
+      "lost": 13
+     }
+    }
+   ]
+  },
+  {
+   "metadata": {
+    "match_id": "00000000-0000-4000-8000-000000000904",
+    "map": {
+     "id": "m",
+     "name": "Split"
+    },
+    "queue": {
+     "id": "competitive",
+     "name": "Competitive",
+     "mode_type": "Standard"
+    },
+    "started_at": "2026-12-30T10:53:20Z"
+   },
+   "players": [
+    {
+     "puuid": "00000000-0000-4000-8000-000000000001",
+     "name": "Mavi Kartal",
+     "tag": "TR1",
+     "team_id": "Blue",
+     "agent": {
+      "id": "8e253930-4c05-31dd-1b6c-968525494517",
+      "name": "Agent"
+     },
+     "stats": {
+      "kills": 16,
+      "deaths": 10,
+      "assists": 4,
+      "score": 4000
+     }
+    },
+    {
+     "puuid": "00000000-0000-4000-8000-000000000005",
+     "team_id": "Red",
+     "agent": {
+      "id": "a3bfb853-43b2-7238-a4f1-ad90e9e46bcc",
+      "name": "Agent"
+     }
+    }
+   ],
+   "teams": [
+    {
+     "team_id": "Blue",
+     "won": false,
+     "rounds": {
+      "won": 9,
+      "lost": 13
+     }
+    },
+    {
+     "team_id": "Red",
+     "won": true,
+     "rounds": {
+      "won": 13,
+      "lost": 9
+     }
+    }
+   ]
+  },
+  {
+   "metadata": {
+    "match_id": "00000000-0000-4000-8000-000000000905",
+    "map": {
+     "id": "m",
+     "name": "Lotus"
+    },
+    "queue": {
+     "id": "swiftplay",
+     "name": "Swiftplay",
+     "mode_type": "Standard"
+    },
+    "started_at": "2026-12-30T05:53:20Z"
+   },
+   "players": [
+    {
+     "puuid": "00000000-0000-4000-8000-000000000001",
+     "name": "Mavi Kartal",
+     "tag": "TR1",
+     "team_id": "Blue",
+     "agent": {
+      "id": "a3bfb853-43b2-7238-a4f1-ad90e9e46bcc",
+      "name": "Agent"
+     },
+     "stats": {
+      "kills": 17,
+      "deaths": 11,
+      "assists": 4,
+      "score": 4000
+     }
+    },
+    {
+     "puuid": "00000000-0000-4000-8000-000000000005",
+     "team_id": "Red",
+     "agent": {
+      "id": "a3bfb853-43b2-7238-a4f1-ad90e9e46bcc",
+      "name": "Agent"
+     }
+    }
+   ],
+   "teams": [
+    {
+     "team_id": "Blue",
+     "won": true,
+     "rounds": {
+      "won": 13,
+      "lost": 7
+     }
+    },
+    {
+     "team_id": "Red",
+     "won": false,
+     "rounds": {
+      "won": 7,
+      "lost": 13
+     }
+    }
+   ]
+  }
+ ],
+ "tiers": [
+  21,
+  18,
+  15,
+  0,
+  24,
+  12,
+  9,
+  27,
+  6,
+  20
+ ]
+}
